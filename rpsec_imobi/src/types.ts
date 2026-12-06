@@ -114,17 +114,22 @@ export interface TransferenciaUtilidade {
   observacoes: string;
 }
 
+export type TipoGarantiaPermitida = 'caucao' | 'capitalizacao' | 'seguro_fianca' | 'fiador';
+
 export interface ChecklistAbertura {
   // Bloco 1: Qualificação & Docs Pessoais
   docLocador: boolean;
+  docLocadorCompEnd?: boolean;
+  docLocadorIptu?: boolean;
+  docLocadorEscritura?: boolean;
   docLocatario: boolean;
   estadoCivilTipo: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
   certidaoEstadoCivil: boolean; // certidão nascimento, casamento, divórcio ou óbito
   comprovanteEndereco: boolean;
   
   // Bloco 2: Renda & Crédito
-  comprovacaoRendaTipo: 'holerite' | 'irpf';
-  comprovacaoRenda: boolean; // 3 holerites ou IRPF completo com recibo
+  comprovacaoRendaTipo: 'holerite' | 'ctps' | 'irpf';
+  comprovacaoRenda: boolean; // 3 holerites, CTPS ou IRPF completo
   analiseCreditoStatus: 'aprovado' | 'ressalvas' | 'reprovado' | 'em_analise';
   analiseCreditoScore: number;
 
@@ -133,7 +138,8 @@ export interface ChecklistAbertura {
   testemunhasCompletas: boolean;
 
   // Bloco 4: Garantia & Seguros
-  tipoGarantidor: 'caucao' | 'fiador' | 'capitalizacao' | 'seguro_fianca' | 'credpago' | 'outro';
+  tipoGarantidor: TipoGarantiaPermitida;
+  tiposGarantidor?: TipoGarantiaPermitida[];
   obsGarantidor: string;
   analiseGarantidor: boolean;
   pagamentoBoletoGarantia: boolean;
@@ -220,18 +226,43 @@ export interface AnexoArquivo {
   dataUpload: string;
 }
 
+export type PerfilCargo = 'corretor' | 'financeiro' | 'operacional' | 'geral';
+
+export interface CargoFuncao {
+  nome: string;
+  perfil: PerfilCargo;
+}
+
+export interface EnderecoColaborador {
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  uf?: string;
+}
+
 export interface Corretor {
   id: string;
   nome: string;
-  creci: string;
-  email: string;
-  telefone: string;
+  creci?: string; // Opcional (suporta estagiários e equipe não-corretor)
+  email?: string; // Opcional
+  telefone?: string; // Opcional
   cpf?: string;
-  cargo: string; // Ex: "Corretor de Imóveis", "Especialista em Locação", etc.
+  rg?: string;
+  dataNascimento?: string;
+  dataAdmissao?: string;
+  cargo: string; // Ex: "Corretor de Imóveis", "Auxiliar Financeiro", etc.
+  perfilFuncao?: PerfilCargo; // Perfil operacional da função
+  endereco?: EnderecoColaborador;
+  areaAtuacao?: string; // Ex: Contas a pagar/receber, Vistorias, Recepção
+  chavePix?: string; // Opcional (financeiro/reembolsos)
+  turnoHorario?: string; // Ex: 08h às 18h (operacional)
   especialidades?: string[]; // Opcional / descontinuado a pedido do cliente
   comissaoPadrao?: number; // Percentual se definido, ex: 50%
-  comissaoADefinir?: boolean; // Novo: flag para regra de comissão a definir pelo Manoel
-  status: 'ativo' | 'inativo'; // Status de credenciamento
+  comissaoADefinir?: boolean; // Flag para regra de comissão a definir pelo Manoel
+  status: 'ativo' | 'inativo'; // Status na equipe
   dataCadastro: string;
   totalContratos?: number;
   totalImoveis?: number;
@@ -240,12 +271,70 @@ export interface Corretor {
   informacoesAdicionais?: string; // Informações adicionais
 }
 
+export type TipoPessoa = 'fisica' | 'juridica';
+export type FormaRecebimento = 'pix' | 'dinheiro' | 'ted';
+
+export interface SocioEmpresa {
+  id: string;
+  nome: string;
+  cpf: string;
+  rg?: string;
+  profissao?: string;
+  telefone: string;
+  email?: string;
+}
+
+export interface PessoaJuridicaDados {
+  razaoSocial: string;
+  cnpj: string;
+  ie?: string;
+  im?: string;
+  endereco: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  cep?: string;
+  telefone: string;
+  email: string;
+  site?: string;
+  socios?: SocioEmpresa[];
+}
+
+export interface ConjugeDados {
+  nome: string;
+  cpf: string;
+  rg?: string;
+  profissao?: string;
+  rendaEstimada?: number;
+  mesmoEnderecoTitular?: boolean;
+  endereco?: string;
+  bairro?: string;
+  cidade?: string;
+  cep?: string;
+  telefone?: string;
+  email?: string;
+  regimeBens?: string;
+}
+
+export interface FotoImovelContrato {
+  id: string;
+  nome: string;
+  url: string;
+  dataUpload: string;
+}
+
 export interface LocatarioAdicional {
   id: string;
   nome: string;
   cpf: string;
   rg?: string;
   profissao?: string;
+  rendaEstimada?: number;
+  estadoCivil?: string;
+  enderecoCorrespondencia?: string;
+  bairro?: string;
+  cidade?: string;
+  cep?: string;
   telefone: string;
   email?: string;
 }
@@ -257,33 +346,41 @@ export interface ContratoLocacaoCompleto {
   imovelEndereco: string;
   imovelBairro: string;
   imovelCidade: string;
+  fotosImovel?: FotoImovelContrato[];
   corretorResponsavel?: string; // Nome ou ID do corretor principal
   corretoresResponsaveis?: string[]; // Lista de corretores responsáveis (pode ser mais de um)
+  comissoesPagas?: Record<string, boolean>; // Status de pagamento da comissão por corretor
   
   status: StatusContrato; // 'pendente' | 'ativo' | 'encerrado'
   processoAtivo: ProcessoContrato; // 'abertura' | 'encerramento'
   
   locador: {
+    tipoPessoa?: TipoPessoa;
     nome: string;
     cpf: string;
     rg: string;
     profissao?: string;
     estadoCivil?: string;
+    enderecoCorrespondencia?: string;
+    bairro?: string;
+    cidade?: string;
+    cep?: string;
     telefone: string;
     email: string;
+    formaRecebimento?: FormaRecebimento;
     dadosBancariosPix: string;
-    conjuge?: {
-      nome: string;
-      cpf: string;
-      rg?: string;
-      profissao?: string;
-      telefone?: string;
-      email?: string;
-      regimeBens?: string;
+    dadosBancariosTed?: {
+      banco?: string;
+      agencia?: string;
+      conta?: string;
+      titular?: string;
     };
+    empresa?: PessoaJuridicaDados;
+    conjuge?: ConjugeDados;
   };
 
   locatario: {
+    tipoPessoa?: TipoPessoa;
     nome: string;
     cpf: string;
     rg: string;
@@ -291,8 +388,13 @@ export interface ContratoLocacaoCompleto {
     rendaEstimada: number;
     estadoCivil: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
     enderecoCorrespondencia: string;
+    bairro?: string;
+    cidade?: string;
+    cep?: string;
     telefone: string;
     email: string;
+    empresa?: PessoaJuridicaDados;
+    conjuge?: ConjugeDados;
   };
 
   segundoLocatario?: LocatarioAdicional;
@@ -302,10 +404,15 @@ export interface ContratoLocacaoCompleto {
   moradores: Morador[];
 
   valores: {
-    aluguel: number;
+    aluguel: number; // Valor base mensal do imóvel
+    valorDiversos?: number;
+    valorCondominio?: number;
+    valorIptu?: number;
+    taxaBoletoPorcentagem?: number;
+    taxaPrimeiraLocacaoPorcentagem?: number;
+    taxaAdmPorcentagem: number;
     vencimentoDia: number;
     repasseDia: number;
-    taxaAdmPorcentagem: number;
     caucaoValor?: number;
   };
 
@@ -326,6 +433,8 @@ export interface DadosImobiliaria {
   regiaoCreci: string;
   email: string;
   telefone: string;
+  site?: string;
+  endereco?: string;
   cidade: string;
   observacaoSede: string;
 }

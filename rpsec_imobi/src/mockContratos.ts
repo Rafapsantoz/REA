@@ -560,7 +560,7 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   // 4. Comprovante de Endereço
   if (c.comprovanteEndereco) concluidos++; else pendencias.push("Comprovante de Endereço Atualizado");
   // 5. Comprovação de Renda
-  if (c.comprovacaoRenda) concluidos++; else pendencias.push("Comprovação de Renda (3 Holerites ou IRPF)");
+  if (c.comprovacaoRenda) concluidos++; else pendencias.push("Comprovação de Renda (3 Holerites, CTPS ou IRPF)");
   // 6. Análise de Crédito
   if (c.analiseCreditoStatus === 'aprovado' || c.analiseCreditoStatus === 'ressalvas') concluidos++; else pendencias.push("Análise de Crédito Aprovada");
   // 7. Docs dos Moradores

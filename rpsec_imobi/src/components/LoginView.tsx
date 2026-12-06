@@ -9,6 +9,8 @@ import {
   Sun,
   Moon
 } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { obterVinculoUsuarioEmpresa } from '../services/imobiRepository';
 
 interface LoginViewProps {
   onLoginSuccess: (usuario: { nome: string; email: string; cargo: string; avatar: string }) => void;
@@ -16,25 +18,50 @@ interface LoginViewProps {
   onToggleTheme?: () => void;
 }
 
-// Credenciais Autorizadas para a Demonstração Exclusiva
-export const CREDENCIAIS_AUTORIZADAS = [
-  {
-    nome: "Manoel Jerônimo",
-    cargo: "Diretor & Responsável Técnico",
-    creci: "278536",
-    emails: ["manuel@teste.com.br", "manuel", "manoel@teste.com.br", "manoel.jeronimo@imobiliariajeronimo.com.br"],
-    senha: "ManoelJeronimo#278536@Mococa2026",
-    avatar: "M"
+const ALIAS_USUARIOS: Record<string, { email: string; nomeFallback: string; cargoFallback: string; avatarFallback: string }> = {
+  manuel: {
+    email: 'manuel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor & Responsável Técnico',
+    avatarFallback: 'M'
   },
-  {
-    nome: "Rafael Seles",
-    cargo: "Fundador & CTO RPsecti",
-    creci: "RPsecti Tech",
-    emails: ["rafael@rpsecti.com.br", "admin", "rafael"],
-    senha: "RPsec#2026@Master",
-    avatar: "R"
+  'manuel@teste.com.br': {
+    email: 'manuel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor & Responsável Técnico',
+    avatarFallback: 'M'
+  },
+  'manoel@teste.com.br': {
+    email: 'manuel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor & Responsável Técnico',
+    avatarFallback: 'M'
+  },
+  'manoel.jeronimo@imobiliariajeronimo.com.br': {
+    email: 'manuel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor & Responsável Técnico',
+    avatarFallback: 'M'
+  },
+  rafael: {
+    email: 'rafael@rpsecti.com.br',
+    nomeFallback: 'Rafael Seles',
+    cargoFallback: 'Fundador & CTO RPsecti',
+    avatarFallback: 'R'
+  },
+  admin: {
+    email: 'rafael@rpsecti.com.br',
+    nomeFallback: 'Rafael Seles',
+    cargoFallback: 'Fundador & CTO RPsecti',
+    avatarFallback: 'R'
+  },
+  'rafael@rpsecti.com.br': {
+    email: 'rafael@rpsecti.com.br',
+    nomeFallback: 'Rafael Seles',
+    cargoFallback: 'Fundador & CTO RPsecti',
+    avatarFallback: 'R'
   }
-];
+};
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, theme, onToggleTheme }) => {
   const [identificador, setIdentificador] = useState('');
@@ -44,39 +71,57 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, theme, onT
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
+
+    if (!isSupabaseConfigured || !supabase) {
+      setErro('Conexão com o banco Supabase não configurada neste ambiente.');
+      return;
+    }
+
     setCarregando(true);
-
-    setTimeout(() => {
+    try {
       const idLimpo = identificador.trim().toLowerCase();
-      const senhaLimpa = senha.trim();
+      const alias = ALIAS_USUARIOS[idLimpo];
+      const emailAuth = alias ? alias.email : idLimpo;
 
-      const usuarioEncontrado = CREDENCIAIS_AUTORIZADAS.find(
-        user => user.emails.some(email => email.toLowerCase() === idLimpo) && user.senha === senhaLimpa
-      );
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailAuth,
+        password: senha.trim()
+      });
 
-      if (usuarioEncontrado) {
-        const dadosSessao = {
-          nome: usuarioEncontrado.nome,
-          email: usuarioEncontrado.emails[0],
-          cargo: usuarioEncontrado.cargo,
-          avatar: usuarioEncontrado.avatar
-        };
-
-        if (lembrarAcesso) {
-          localStorage.setItem('rpsec_auth_session', JSON.stringify(dadosSessao));
-        } else {
-          sessionStorage.setItem('rpsec_auth_session', JSON.stringify(dadosSessao));
-        }
-
-        onLoginSuccess(dadosSessao);
-      } else {
-        setErro("Credenciais inválidas. Confira o usuário e a senha informados.");
+      if (error || !data.user) {
+        setErro('Credenciais inválidas. Confira o e-mail/usuário e a senha informados.');
         setCarregando(false);
+        return;
       }
-    }, 450);
+
+      const vinculo = await obterVinculoUsuarioEmpresa(data.user.id);
+      const emailRetornado = data.user.email || emailAuth;
+      const nome = vinculo?.nome || alias?.nomeFallback || emailRetornado.split('@')[0];
+      const cargo = vinculo?.cargo || alias?.cargoFallback || 'Equipe';
+      const avatar = vinculo?.avatar || alias?.avatarFallback || nome.charAt(0).toUpperCase() || 'U';
+
+      const dadosSessao = {
+        nome,
+        email: emailRetornado,
+        cargo,
+        avatar
+      };
+
+      if (lembrarAcesso) {
+        localStorage.setItem('rpsec_auth_session', JSON.stringify(dadosSessao));
+      } else {
+        sessionStorage.setItem('rpsec_auth_session', JSON.stringify(dadosSessao));
+      }
+
+      onLoginSuccess(dadosSessao);
+    } catch (err) {
+      console.error('Erro no login Supabase:', err);
+      setErro('Não foi possível validar suas credenciais no servidor. Tente novamente.');
+      setCarregando(false);
+    }
   };
 
   return (

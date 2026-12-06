@@ -1,8 +1,172 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { X, FileText, CheckCircle2, Building, DollarSign, Calendar, Users, Shield, Plus, Trash2, Heart, Mail, Check } from 'lucide-react';
-import { ContratoLocacaoCompleto, Imovel, Cliente, Corretor } from '../types';
-import { INITIAL_CORRETORES } from '../mockCorretores';
+import { X, FileText, CheckCircle2, Building, Calculator, Users, Shield, Plus, Trash2, Heart, Mail, Check } from 'lucide-react';
+import { ContratoLocacaoCompleto, Imovel, Cliente, Corretor, TipoPessoa, TipoGarantiaPermitida } from '../types';
+import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores';
+import { maskCpf, maskCnpj, maskTelefone, checarEmail, checarTelefone } from '../utils/masks';
+import { calcularComissaoCorretor, calcularComposicaoAluguel } from '../utils/comissoes';
 import { useToast } from './Toast';
+
+interface PessoaJuridicaFormState {
+  razaoSocial: string;
+  cnpj: string;
+  ie: string;
+  im: string;
+  endereco: string;
+  complemento: string;
+  telefone: string;
+  email: string;
+  site: string;
+}
+
+const EMPTY_PJ_FORM: PessoaJuridicaFormState = {
+  razaoSocial: '',
+  cnpj: '',
+  ie: '',
+  im: '',
+  endereco: '',
+  complemento: '',
+  telefone: '',
+  email: '',
+  site: ''
+};
+
+interface CamposPessoaJuridicaProps {
+  dados: PessoaJuridicaFormState;
+  onChange: (patch: Partial<PessoaJuridicaFormState>) => void;
+  inputBgClass: string;
+  entidadeLabel: string;
+}
+
+const CamposPessoaJuridica: React.FC<CamposPessoaJuridicaProps> = ({
+  dados,
+  onChange,
+  inputBgClass,
+  entidadeLabel
+}) => {
+  const statusTel = checarTelefone(dados.telefone);
+  const statusEmail = checarEmail(dados.email);
+  const baseClass = `w-full text-sm px-3 py-2 rounded-lg ${inputBgClass} border text-[#141619] dark:text-white`;
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 animate-fade-in">
+      <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+            Razão social ({entidadeLabel}) *
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="Razão social da empresa *"
+            value={dados.razaoSocial}
+            onChange={(e) => onChange({ razaoSocial: e.target.value })}
+            className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+          />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">CNPJ</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={18}
+            placeholder="00.000.000/0000-00"
+            value={dados.cnpj}
+            onChange={(e) => onChange({ cnpj: maskCnpj(e.target.value) })}
+            className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37] tabular-nums`}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+          IE (Inscrição Estadual)
+        </label>
+        <input
+          type="text"
+          placeholder="Ex: Isento ou número da IE"
+          value={dados.ie}
+          onChange={(e) => onChange({ ie: e.target.value })}
+          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37] tabular-nums`}
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+          IM (Inscrição Municipal)
+        </label>
+        <input
+          type="text"
+          placeholder="Número da IM"
+          value={dados.im}
+          onChange={(e) => onChange({ im: e.target.value })}
+          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37] tabular-nums`}
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Endereço</label>
+        <input
+          type="text"
+          placeholder="Rua / Av., número, bairro, cidade"
+          value={dados.endereco}
+          onChange={(e) => onChange({ endereco: e.target.value })}
+          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Complemento</label>
+        <input
+          type="text"
+          placeholder="Sala, bloco, galpão, conjunto..."
+          value={dados.complemento}
+          onChange={(e) => onChange({ complemento: e.target.value })}
+          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Telefone</label>
+        <input
+          type="tel"
+          inputMode="tel"
+          maxLength={15}
+          placeholder="(19) 99999-9999"
+          value={dados.telefone}
+          onChange={(e) => onChange({ telefone: maskTelefone(e.target.value) })}
+          className={`${baseClass} tabular-nums ${
+            statusTel === 'invalido' ? 'border-amber-500' : 'border-[#E2DFD7] dark:border-[#252B37]'
+          }`}
+        />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">E-mail *</label>
+        <input
+          type="email"
+          required
+          placeholder="contato@empresa.com.br"
+          value={dados.email}
+          onChange={(e) => onChange({ email: e.target.value })}
+          className={`${baseClass} ${
+            statusEmail === 'invalido' ? 'border-amber-500' : 'border-[#E2DFD7] dark:border-[#252B37]'
+          }`}
+        />
+      </div>
+
+      <div className="sm:col-span-2">
+        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Site</label>
+        <input
+          type="text"
+          placeholder="https://www.empresa.com.br"
+          value={dados.site}
+          onChange={(e) => onChange({ site: e.target.value })}
+          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+        />
+      </div>
+    </div>
+  );
+};
 
 interface NovoContratoModalProps {
   onClose: () => void;
@@ -25,7 +189,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
 
   // Autoincremento inteligente do número de ordem do contrato
   const proximoNumeroSugerido = useMemo(() => {
-    if (!contratos || contratos.length === 0) return '86';
+    if (!contratos || contratos.length === 0) return '1';
     const numeros = contratos
       .map(c => parseInt(c.numeroOrdem.replace(/\D/g, ''), 10))
       .filter(n => !isNaN(n) && n > 0);
@@ -48,9 +212,11 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Lista consolidada de corretores disponíveis
+  // Lista consolidada de corretores elegíveis e ativos disponíveis
   const listaCorretores = useMemo(() => {
-    return corretores.length > 0 ? corretores : INITIAL_CORRETORES;
+    const base = corretores.length > 0 ? corretores : INITIAL_CORRETORES;
+    const elegiveis = base.filter(c => isMembroElegivelContrato(c));
+    return elegiveis.length > 0 ? elegiveis : base;
   }, [corretores]);
 
   // Seleção múltipla de corretores responsáveis (pode ser mais de um)
@@ -72,16 +238,18 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
       setCorretoresSelecionados(prev => [...prev, nome]);
     }
   };
-  const [imovelId, setImovelId] = useState<number>(imoveis[0]?.id || 1);
-  const [imovelEndereco, setImovelEndereco] = useState('Rua Santos Dumont, 410, Centro, Mococa/SP');
-  const [imovelBairro, setImovelBairro] = useState('Centro');
+  const [imovelId] = useState<number>(imoveis[0]?.id || 0);
+  const [imovelEndereco, setImovelEndereco] = useState('');
+  const [imovelBairro, setImovelBairro] = useState('');
   const [imovelCidade, setImovelCidade] = useState('Mococa/SP');
 
   // Locador
-  const [locadorNome, setLocadorNome] = useState('Carlos Alberto Siqueira');
-  const [locadorCpf, setLocadorCpf] = useState('145.892.308-41');
-  const [locadorTelefone, setLocadorTelefone] = useState('(19) 99781-2345');
-  const [locadorEmail, setLocadorEmail] = useState('carlos.siqueira@agroregional.com.br');
+  const [locadorTipoPessoa, setLocadorTipoPessoa] = useState<TipoPessoa>('fisica');
+  const [locadorNome, setLocadorNome] = useState('');
+  const [locadorCpf, setLocadorCpf] = useState('');
+  const [locadorTelefone, setLocadorTelefone] = useState('');
+  const [locadorEmail, setLocadorEmail] = useState('');
+  const [locadorPj, setLocadorPj] = useState<PessoaJuridicaFormState>(EMPTY_PJ_FORM);
 
   // Cônjuge do Locador (Flag e dados)
   const [temConjugeLocador, setTemConjugeLocador] = useState(false);
@@ -92,11 +260,13 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
   const [conjugeRegimeBens, setConjugeRegimeBens] = useState('Comunhão Parcial de Bens');
 
   // Locatário Principal
+  const [locatarioTipoPessoa, setLocatarioTipoPessoa] = useState<TipoPessoa>('fisica');
   const [locatarioNome, setLocatarioNome] = useState('');
   const [locatarioCpf, setLocatarioCpf] = useState('');
   const [locatarioTelefone, setLocatarioTelefone] = useState('');
   const [locatarioEmail, setLocatarioEmail] = useState('');
-  const [locatarioRenda, setLocatarioRenda] = useState<number>(3500);
+  const [locatarioPj, setLocatarioPj] = useState<PessoaJuridicaFormState>(EMPTY_PJ_FORM);
+  const [locatarioRenda] = useState<number>(0);
 
   // Locatários Adicionais (Múltiplos Locatários)
   const [locatariosAdicionais, setLocatariosAdicionais] = useState<Array<{ id: string; nome: string; cpf: string; telefone: string; email?: string }>>([]);
@@ -116,37 +286,124 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
     setLocatariosAdicionais(prev => prev.map(l => l.id === id ? { ...l, [field]: value } : l));
   };
 
-  // Valores & Vigência
-  const [aluguelValor, setAluguelValor] = useState<number>(1200);
+  // Valores para cálculo do aluguel & vigência
+  const [aluguelValor, setAluguelValor] = useState<number>(0);
+  const [valorCondominio, setValorCondominio] = useState<number>(0);
+  const [valorIptu, setValorIptu] = useState<number>(0);
+  const [valorDiversos, setValorDiversos] = useState<number>(0);
+  const [taxaBoletoPorcentagem, setTaxaBoletoPorcentagem] = useState<number>(0);
+  const [taxaPrimeiraLocacaoPorcentagem, setTaxaPrimeiraLocacaoPorcentagem] = useState<number>(0);
+  const [taxaAdmPorcentagem, setTaxaAdmPorcentagem] = useState<number>(10);
   const [vencimentoDia, setVencimentoDia] = useState<number>(10);
   const [repasseDia, setRepasseDia] = useState<number>(15);
-  const [tipoGarantidor, setTipoGarantidor] = useState<'caucao' | 'capitalizacao' | 'seguro_fianca' | 'fiador'>('caucao');
+  const [tiposGarantidor, setTiposGarantidor] = useState<TipoGarantiaPermitida[]>(['caucao']);
+
+  const baseCorretoresCalculo = useMemo(
+    () => (corretores.length > 0 ? corretores : INITIAL_CORRETORES),
+    [corretores]
+  );
+
+  const resumoAluguel = useMemo(
+    () =>
+      calcularComposicaoAluguel({
+        aluguel: aluguelValor,
+        valorCondominio,
+        valorIptu,
+        valorDiversos,
+        taxaBoletoPorcentagem,
+        taxaPrimeiraLocacaoPorcentagem,
+        taxaAdmPorcentagem,
+        vencimentoDia,
+        repasseDia
+      }),
+    [
+      aluguelValor,
+      valorCondominio,
+      valorIptu,
+      valorDiversos,
+      taxaBoletoPorcentagem,
+      taxaPrimeiraLocacaoPorcentagem,
+      taxaAdmPorcentagem,
+      vencimentoDia,
+      repasseDia
+    ]
+  );
+
+  const previsaoComissoes = useMemo(
+    () =>
+      corretoresSelecionados.map((nome) => ({
+        nome,
+        ...calcularComissaoCorretor(nome, aluguelValor || 0, baseCorretoresCalculo)
+      })),
+    [corretoresSelecionados, aluguelValor, baseCorretoresCalculo]
+  );
+
+  const toggleTipoGarantia = (tipo: TipoGarantiaPermitida) => {
+    setTiposGarantidor(prev => {
+      if (prev.includes(tipo)) {
+        if (prev.length <= 1) {
+          showToast('Selecione pelo menos 1 tipo de garantia.', 'error');
+          return prev;
+        }
+        return prev.filter(item => item !== tipo);
+      }
+      return [...prev, tipo];
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!locatarioNome.trim()) {
-      showToast("Informe o nome do locatário principal.", 'error');
+    const locadorNomeFinal = locadorTipoPessoa === 'juridica' ? locadorPj.razaoSocial : locadorNome;
+    const locadorEmailFinal = locadorTipoPessoa === 'juridica' ? locadorPj.email : locadorEmail;
+    const locadorTelefoneFinal = locadorTipoPessoa === 'juridica' ? locadorPj.telefone : locadorTelefone;
+
+    const locatarioNomeFinal = locatarioTipoPessoa === 'juridica' ? locatarioPj.razaoSocial : locatarioNome;
+    const locatarioEmailFinal = locatarioTipoPessoa === 'juridica' ? locatarioPj.email : locatarioEmail;
+    const locatarioTelefoneFinal = locatarioTipoPessoa === 'juridica' ? locatarioPj.telefone : locatarioTelefone;
+
+    if (!locadorNomeFinal.trim()) {
+      showToast(
+        locadorTipoPessoa === 'juridica'
+          ? 'Informe a razão social da empresa proprietária.'
+          : 'Informe o nome do proprietário.',
+        'error'
+      );
       return;
     }
 
-    if (!locadorEmail.trim() || !locadorEmail.includes('@')) {
-      showToast("O endereço de e-mail do proprietário é obrigatório.", 'error');
+    if (!locatarioNomeFinal.trim()) {
+      showToast(
+        locatarioTipoPessoa === 'juridica'
+          ? 'Informe a razão social da empresa locatária.'
+          : 'Informe o nome do locatário principal.',
+        'error'
+      );
       return;
     }
 
-    if (!locatarioEmail.trim() || !locatarioEmail.includes('@')) {
-      showToast("O endereço de e-mail do locatário principal é obrigatório.", 'error');
+    if (checarEmail(locadorEmailFinal) !== 'valido') {
+      showToast('Informe um e-mail válido para o proprietário.', 'error');
       return;
     }
 
-    if (temConjugeLocador && !conjugeNome.trim()) {
-      showToast("Você marcou que o proprietário possui cônjuge. Informe o nome do cônjuge.", 'error');
+    if (checarEmail(locatarioEmailFinal) !== 'valido') {
+      showToast('Informe um e-mail válido para o locatário principal.', 'error');
+      return;
+    }
+
+    if (locadorTipoPessoa === 'fisica' && temConjugeLocador && !conjugeNome.trim()) {
+      showToast('Você marcou que o proprietário possui cônjuge. Informe o nome do cônjuge.', 'error');
       return;
     }
 
     if (corretoresSelecionados.length === 0) {
-      showToast("Selecione ao menos 1 corretor responsável pelo contrato.", 'error');
+      showToast('Selecione ao menos 1 corretor responsável pelo contrato.', 'error');
+      return;
+    }
+
+    if (aluguelValor <= 0) {
+      showToast('Informe o valor base do aluguel (R$).', 'error');
       return;
     }
 
@@ -159,33 +416,74 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
       imovelCidade: imovelCidade,
       corretorResponsavel: corretoresSelecionados[0] || 'Manoel Jerônimo',
       corretoresResponsaveis: corretoresSelecionados,
+      comissoesPagas: {},
+      fotosImovel: [],
       status: 'pendente', // Sempre inicia como pendente até 100% da abertura
       processoAtivo: 'abertura',
       locador: {
-        nome: locadorNome,
-        cpf: locadorCpf,
-        rg: "Não informado",
-        telefone: locadorTelefone,
-        email: locadorEmail,
-        dadosBancariosPix: `PIX: ${locadorTelefone}`,
-        conjuge: temConjugeLocador ? {
+        tipoPessoa: locadorTipoPessoa,
+        nome: locadorNomeFinal,
+        cpf: locadorTipoPessoa === 'fisica' ? locadorCpf : '',
+        rg: "",
+        profissao: "",
+        estadoCivil: "Solteiro(a)",
+        enderecoCorrespondencia: locadorTipoPessoa === 'juridica' ? locadorPj.endereco : "",
+        bairro: "",
+        cidade: "",
+        cep: "",
+        telefone: locadorTelefoneFinal,
+        email: locadorEmailFinal,
+        formaRecebimento: 'pix',
+        dadosBancariosPix: `PIX: ${locadorTelefoneFinal}`,
+        empresa: locadorTipoPessoa === 'juridica' ? {
+          razaoSocial: locadorPj.razaoSocial,
+          cnpj: locadorPj.cnpj,
+          ie: locadorPj.ie,
+          im: locadorPj.im,
+          endereco: locadorPj.endereco,
+          complemento: locadorPj.complemento,
+          telefone: locadorPj.telefone,
+          email: locadorPj.email,
+          site: locadorPj.site,
+          socios: []
+        } : undefined,
+        conjuge: locadorTipoPessoa === 'fisica' && temConjugeLocador ? {
           nome: conjugeNome,
           cpf: conjugeCpf,
+          rg: "",
+          profissao: "",
+          mesmoEnderecoTitular: true,
           telefone: conjugeTelefone,
           email: conjugeEmail,
           regimeBens: conjugeRegimeBens
         } : undefined
       },
       locatario: {
-        nome: locatarioNome,
-        cpf: locatarioCpf || "000.000.000-00",
-        rg: "Não informado",
-        profissao: "Não informada",
-        rendaEstimada: aluguelValor * 3,
+        tipoPessoa: locatarioTipoPessoa,
+        nome: locatarioNomeFinal,
+        cpf: locatarioTipoPessoa === 'fisica' ? locatarioCpf : '',
+        rg: "",
+        profissao: "",
+        rendaEstimada: locatarioRenda || aluguelValor * 3,
         estadoCivil: "solteiro",
-        enderecoCorrespondencia: imovelEndereco,
-        telefone: locatarioTelefone,
-        email: locatarioEmail
+        enderecoCorrespondencia: locatarioTipoPessoa === 'juridica' ? locatarioPj.endereco : "",
+        bairro: "",
+        cidade: "",
+        cep: "",
+        telefone: locatarioTelefoneFinal,
+        email: locatarioEmailFinal,
+        empresa: locatarioTipoPessoa === 'juridica' ? {
+          razaoSocial: locatarioPj.razaoSocial,
+          cnpj: locatarioPj.cnpj,
+          ie: locatarioPj.ie,
+          im: locatarioPj.im,
+          endereco: locatarioPj.endereco,
+          complemento: locatarioPj.complemento,
+          telefone: locatarioPj.telefone,
+          email: locatarioPj.email,
+          site: locatarioPj.site,
+          socios: []
+        } : undefined
       },
       locatariosAdicionais: locatariosAdicionais.filter(l => l.nome.trim() !== ''),
       testemunhas: [
@@ -195,9 +493,14 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
       moradores: [],
       valores: {
         aluguel: aluguelValor,
+        valorDiversos,
+        valorCondominio,
+        valorIptu,
+        taxaBoletoPorcentagem,
+        taxaPrimeiraLocacaoPorcentagem,
         vencimentoDia: vencimentoDia,
         repasseDia: repasseDia,
-        taxaAdmPorcentagem: 10,
+        taxaAdmPorcentagem,
         caucaoValor: aluguelValor * 3
       },
       vigencia: {
@@ -217,7 +520,8 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         analiseCreditoScore: 700,
         docMoradores: false,
         testemunhasCompletas: false,
-        tipoGarantidor: tipoGarantidor,
+        tipoGarantidor: tiposGarantidor[0] || 'caucao',
+        tiposGarantidor: tiposGarantidor,
         obsGarantidor: `Garantia de 3 aluguéis (R$ ${(aluguelValor * 3).toLocaleString('pt-BR')},00)`,
         analiseGarantidor: false,
         pagamentoBoletoGarantia: false,
@@ -393,6 +697,43 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="sm:col-span-2">
+              <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">
+                Endereço do imóvel
+              </label>
+              <input
+                type="text"
+                value={imovelEndereco}
+                onChange={(e) => setImovelEndereco(e.target.value)}
+                placeholder="Ex.: Rua Santos Dumont, 410"
+                className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">Bairro</label>
+                <input
+                  type="text"
+                  value={imovelBairro}
+                  onChange={(e) => setImovelBairro(e.target.value)}
+                  placeholder="Centro"
+                  className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">Cidade</label>
+                <input
+                  type="text"
+                  value={imovelCidade}
+                  onChange={(e) => setImovelCidade(e.target.value)}
+                  placeholder="Mococa/SP"
+                  className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Corretores Responsáveis */}
           <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -432,7 +773,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                           {c.nome}
                         </p>
                         <p className="text-xs text-[#525866] dark:text-slate-400 truncate tabular-nums">
-                          CRECI {c.creci}
+                          {c.creci ? `CRECI ${c.creci}` : c.cargo}
                         </p>
                       </div>
                     </div>
@@ -447,136 +788,245 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 );
               })}
             </div>
+
+            {/* Prévia ao vivo do cálculo da comissão */}
+            <div className="pt-2 border-t border-[#E2DFD7] dark:border-[#252B37] flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-[#525866] dark:text-slate-400">
+                Prévia de comissão:
+              </span>
+              {corretoresSelecionados.some(n => n.toLowerCase().includes('nino')) &&
+                corretoresSelecionados.some(n => n.toLowerCase().includes('cristina')) && (
+                  <span className="px-2 py-0.5 rounded bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-900/60 font-semibold">
+                    Composto (Nino + Cristina)
+                  </span>
+                )}
+              {previsaoComissoes.map((com) => (
+                <span
+                  key={com.nome}
+                  className="px-2 py-0.5 rounded bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 font-semibold tabular-nums"
+                >
+                  {com.nome}:{' '}
+                  {aluguelValor > 0 && com.valor !== null
+                    ? `R$ ${com.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${com.regraLabel})`
+                    : `${com.regraLabel}`}
+                </span>
+              ))}
+            </div>
           </div>
 
           {/* Dados do Locador */}
           <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-bold text-[#141619] dark:text-white flex items-center gap-1.5">
                 <Building className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
                 <span>Proprietário (locador)</span>
               </span>
 
-              <label className="flex items-center gap-2 cursor-pointer bg-white dark:bg-[#151921] px-3 py-1.5 rounded-lg border border-[#E2DFD7] dark:border-[#252B37] hover:border-[#B91C1C] transition-colors">
-                <input
-                  type="checkbox"
-                  checked={temConjugeLocador}
-                  onChange={(e) => setTemConjugeLocador(e.target.checked)}
-                  className="rounded text-[#B91C1C] focus:ring-[#B91C1C] w-4 h-4"
-                />
-                <span className="text-xs font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1.5">
-                  <Heart className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
-                  Possui cônjuge
-                </span>
-              </label>
+              <div className="flex flex-wrap items-center">
+                <div className="inline-flex rounded-lg bg-white dark:bg-[#151921] p-0.5 border border-[#E2DFD7] dark:border-[#252B37]">
+                  <button
+                    type="button"
+                    onClick={() => setLocadorTipoPessoa('fisica')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      locadorTipoPessoa === 'fisica'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white'
+                    }`}
+                  >
+                    Pessoa Física
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocadorTipoPessoa('juridica');
+                      setTemConjugeLocador(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      locadorTipoPessoa === 'juridica'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white'
+                    }`}
+                  >
+                    Pessoa Jurídica
+                  </button>
+                </div>
+
+                <div
+                  aria-hidden={locadorTipoPessoa !== 'fisica'}
+                  className={`transition-all duration-300 ease-in-out overflow-hidden ${
+                    locadorTipoPessoa === 'fisica'
+                      ? 'max-w-[180px] opacity-100 scale-100 ml-2'
+                      : 'max-w-0 opacity-0 scale-95 ml-0 pointer-events-none'
+                  }`}
+                >
+                  <label className="whitespace-nowrap flex items-center gap-2 cursor-pointer bg-white dark:bg-[#151921] px-3 py-1.5 rounded-lg border border-[#E2DFD7] dark:border-[#252B37] hover:border-[#B91C1C] transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={temConjugeLocador}
+                      onChange={(e) => setTemConjugeLocador(e.target.checked)}
+                      tabIndex={locadorTipoPessoa === 'fisica' ? 0 : -1}
+                      className="rounded text-[#B91C1C] focus:ring-[#B91C1C] w-4 h-4"
+                    />
+                    <span className="text-xs font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1.5">
+                      <Heart className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
+                      Possui cônjuge
+                    </span>
+                  </label>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Nome do proprietário *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Nome completo"
-                  value={locadorNome}
-                  onChange={(e) => setLocadorNome(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Telefone / WhatsApp</label>
-                <input
-                  type="text"
-                  placeholder="(19) 99781-2345"
-                  value={locadorTelefone}
-                  onChange={(e) => setLocadorTelefone(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-[#525866] dark:text-slate-400 mb-1 flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
-                  <span>E-mail *</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="proprietario@email.com"
-                  value={locadorEmail}
-                  onChange={(e) => setLocadorEmail(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
-                />
-              </div>
-            </div>
-
-            {temConjugeLocador && (
-              <div className="p-3.5 bg-red-50/70 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-900/50 space-y-2.5 animate-fade-in">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#B91C1C] dark:text-red-300 flex items-center gap-1.5">
-                    <Heart className="w-3.5 h-3.5" />
-                    Dados do cônjuge (assinatura conjunta)
-                  </span>
+            {locadorTipoPessoa === 'juridica' ? (
+              <CamposPessoaJuridica
+                dados={locadorPj}
+                onChange={(patch) => setLocadorPj(prev => ({ ...prev, ...patch }))}
+                inputBgClass="bg-white dark:bg-[#151921]"
+                entidadeLabel="proprietário"
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                    Nome do proprietário *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nome completo"
+                    value={locadorNome}
+                    onChange={(e) => setLocadorNome(e.target.value)}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
+                  />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Nome do cônjuge *</label>
-                    <input
-                      type="text"
-                      placeholder="Nome completo"
-                      value={conjugeNome}
-                      onChange={(e) => setConjugeNome(e.target.value)}
-                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">CPF</label>
-                    <input
-                      type="text"
-                      placeholder="000.000.000-00"
-                      value={conjugeCpf}
-                      onChange={(e) => setConjugeCpf(e.target.value)}
-                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Telefone</label>
-                    <input
-                      type="text"
-                      placeholder="(19) 99999-9999"
-                      value={conjugeTelefone}
-                      onChange={(e) => setConjugeTelefone(e.target.value)}
-                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white tabular-nums"
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">CPF</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={14}
+                    placeholder="000.000.000-00"
+                    value={locadorCpf}
+                    onChange={(e) => setLocadorCpf(maskCpf(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Regime de bens</label>
-                    <select
-                      value={conjugeRegimeBens}
-                      onChange={(e) => setConjugeRegimeBens(e.target.value)}
-                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-slate-200"
-                    >
-                      <option value="Comunhão Parcial de Bens">Comunhão Parcial de Bens (Padrão)</option>
-                      <option value="Comunhão Universal de Bens">Comunhão Universal de Bens</option>
-                      <option value="Separação Total de Bens">Separação Total de Bens</option>
-                      <option value="Participação Final nos Aquestos">Participação Final nos Aquestos</option>
-                      <option value="União Estável">União Estável</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">E-mail (opcional)</label>
-                    <input
-                      type="email"
-                      placeholder="conjuge@email.com"
-                      value={conjugeEmail}
-                      onChange={(e) => setConjugeEmail(e.target.value)}
-                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white"
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Telefone / WhatsApp</label>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={15}
+                    placeholder="(19) 99781-2345"
+                    value={locadorTelefone}
+                    onChange={(e) => setLocadorTelefone(maskTelefone(e.target.value))}
+                    className={`w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border text-[#141619] dark:text-white tabular-nums ${
+                      checarTelefone(locadorTelefone) === 'invalido'
+                        ? 'border-amber-500'
+                        : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 mb-1 flex items-center gap-1">
+                    <Mail className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
+                    <span>E-mail *</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="proprietario@email.com"
+                    value={locadorEmail}
+                    onChange={(e) => setLocadorEmail(e.target.value)}
+                    className={`w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border text-[#141619] dark:text-white ${
+                      checarEmail(locadorEmail) === 'invalido'
+                        ? 'border-amber-500'
+                        : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
                 </div>
               </div>
             )}
+
+            <div
+              className={`grid transition-all duration-300 ease-in-out ${
+                locadorTipoPessoa === 'fisica' && temConjugeLocador
+                  ? 'grid-rows-[1fr] opacity-100'
+                  : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="p-3.5 bg-red-50/70 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-900/50 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#B91C1C] dark:text-red-300 flex items-center gap-1.5">
+                      <Heart className="w-3.5 h-3.5" />
+                      Dados do cônjuge (assinatura conjunta)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Nome do cônjuge *</label>
+                      <input
+                        type="text"
+                        placeholder="Nome completo"
+                        value={conjugeNome}
+                        onChange={(e) => setConjugeNome(e.target.value)}
+                        className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">CPF</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={14}
+                        placeholder="000.000.000-00"
+                        value={conjugeCpf}
+                        onChange={(e) => setConjugeCpf(maskCpf(e.target.value))}
+                        className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Telefone</label>
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={15}
+                        placeholder="(19) 99999-9999"
+                        value={conjugeTelefone}
+                        onChange={(e) => setConjugeTelefone(maskTelefone(e.target.value))}
+                        className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">Regime de bens</label>
+                      <select
+                        value={conjugeRegimeBens}
+                        onChange={(e) => setConjugeRegimeBens(e.target.value)}
+                        className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-slate-200"
+                      >
+                        <option value="Comunhão Parcial de Bens">Comunhão Parcial de Bens (Padrão)</option>
+                        <option value="Comunhão Universal de Bens">Comunhão Universal de Bens</option>
+                        <option value="Separação Total de Bens">Separação Total de Bens</option>
+                        <option value="Participação Final nos Aquestos">Participação Final nos Aquestos</option>
+                        <option value="União Estável">União Estável</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">E-mail (opcional)</label>
+                      <input
+                        type="email"
+                        placeholder="conjuge@email.com"
+                        value={conjugeEmail}
+                        onChange={(e) => setConjugeEmail(e.target.value)}
+                        className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-red-200 dark:border-red-900/50 text-[#141619] dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Dados do Locatário */}
@@ -598,43 +1048,88 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
             </div>
 
             <div className="p-3.5 bg-white dark:bg-[#151921] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#141619] dark:text-slate-200">
                   1º locatário (titular principal)
                 </span>
+                <div className="inline-flex rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] p-0.5 border border-[#E2DFD7] dark:border-[#252B37]">
+                  <button
+                    type="button"
+                    onClick={() => setLocatarioTipoPessoa('fisica')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      locatarioTipoPessoa === 'fisica'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white'
+                    }`}
+                  >
+                    Pessoa Física
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocatarioTipoPessoa('juridica')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      locatarioTipoPessoa === 'juridica'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white'
+                    }`}
+                  >
+                    Pessoa Jurídica
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  required
-                  placeholder="Nome completo *"
-                  value={locatarioNome}
-                  onChange={(e) => setLocatarioNome(e.target.value)}
-                  className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
+              {locatarioTipoPessoa === 'juridica' ? (
+                <CamposPessoaJuridica
+                  dados={locatarioPj}
+                  onChange={(patch) => setLocatarioPj(prev => ({ ...prev, ...patch }))}
+                  inputBgClass="bg-[#F7F6F2] dark:bg-[#0D1014]"
+                  entidadeLabel="locatário"
                 />
-                <input
-                  type="email"
-                  required
-                  placeholder="E-mail *"
-                  value={locatarioEmail}
-                  onChange={(e) => setLocatarioEmail(e.target.value)}
-                  className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
-                />
-                <input
-                  type="text"
-                  placeholder="CPF"
-                  value={locatarioCpf}
-                  onChange={(e) => setLocatarioCpf(e.target.value)}
-                  className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
-                />
-                <input
-                  type="text"
-                  placeholder="Telefone / WhatsApp"
-                  value={locatarioTelefone}
-                  onChange={(e) => setLocatarioTelefone(e.target.value)}
-                  className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
-                />
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nome completo *"
+                    value={locatarioNome}
+                    onChange={(e) => setLocatarioNome(e.target.value)}
+                    className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="E-mail *"
+                    value={locatarioEmail}
+                    onChange={(e) => setLocatarioEmail(e.target.value)}
+                    className={`text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border text-[#141619] dark:text-white ${
+                      checarEmail(locatarioEmail) === 'invalido'
+                        ? 'border-amber-500'
+                        : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={14}
+                    placeholder="CPF"
+                    value={locatarioCpf}
+                    onChange={(e) => setLocatarioCpf(maskCpf(e.target.value))}
+                    className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={15}
+                    placeholder="Telefone / WhatsApp"
+                    value={locatarioTelefone}
+                    onChange={(e) => setLocatarioTelefone(maskTelefone(e.target.value))}
+                    className={`text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border text-[#141619] dark:text-white tabular-nums ${
+                      checarTelefone(locatarioTelefone) === 'invalido'
+                        ? 'border-amber-500'
+                        : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
+                </div>
+              )}
             </div>
 
             {locatariosAdicionais.map((loc, idx) => (
@@ -670,16 +1165,20 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   />
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={14}
                     placeholder="CPF"
                     value={loc.cpf}
-                    onChange={(e) => handleUpdateLocatario(loc.id, 'cpf', e.target.value)}
+                    onChange={(e) => handleUpdateLocatario(loc.id, 'cpf', maskCpf(e.target.value))}
                     className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={15}
                     placeholder="Telefone / WhatsApp"
                     value={loc.telefone}
-                    onChange={(e) => handleUpdateLocatario(loc.id, 'telefone', e.target.value)}
+                    onChange={(e) => handleUpdateLocatario(loc.id, 'telefone', maskTelefone(e.target.value))}
                     className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
@@ -687,29 +1186,198 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
             ))}
           </div>
 
-          {/* Valores & Garantia */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">Valor do aluguel (R$)</label>
-              <input
-                type="number"
-                value={aluguelValor}
-                onChange={(e) => setAluguelValor(Number(e.target.value))}
-                className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums"
-              />
+          {/* Dados para Cálculo do Aluguel & Garantia */}
+          <div className="space-y-3.5">
+            <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1.5">
+                  <Calculator className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
+                  <span>Dados para cálculo do aluguel *</span>
+                </span>
+                <span className="text-xs text-[#525866] dark:text-slate-400">
+                  Taxas (%) calculadas sobre o aluguel base
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-300 block mb-1">
+                    Aluguel base (R$) *
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    placeholder="1200"
+                    value={aluguelValor ? aluguelValor : ''}
+                    onChange={(e) => setAluguelValor(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                    Condomínio (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="0,00"
+                    value={valorCondominio ? valorCondominio : ''}
+                    onChange={(e) => setValorCondominio(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                    IPTU (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="0,00"
+                    value={valorIptu ? valorIptu : ''}
+                    onChange={(e) => setValorIptu(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                    Diversos (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="0,00"
+                    value={valorDiversos ? valorDiversos : ''}
+                    onChange={(e) => setValorDiversos(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
+                    <span>Taxa boleto (%)</span>
+                    <span className="font-semibold tabular-nums">
+                      = R$ {resumoAluguel.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    placeholder="0"
+                    value={taxaBoletoPorcentagem ? taxaBoletoPorcentagem : ''}
+                    onChange={(e) => setTaxaBoletoPorcentagem(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
+                    <span>Taxa 1ª locação (%)</span>
+                    <span className="font-semibold tabular-nums">
+                      = R$ {resumoAluguel.valorTaxaPrimeiraLocacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    placeholder="0"
+                    value={taxaPrimeiraLocacaoPorcentagem ? taxaPrimeiraLocacaoPorcentagem : ''}
+                    onChange={(e) => setTaxaPrimeiraLocacaoPorcentagem(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
+                    <span>Taxa ADM (%)</span>
+                    <span className="font-semibold tabular-nums">
+                      = R$ {resumoAluguel.valorTaxaAdm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    placeholder="10"
+                    value={taxaAdmPorcentagem ? taxaAdmPorcentagem : ''}
+                    onChange={(e) => setTaxaAdmPorcentagem(e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] flex items-center justify-between text-xs">
+                  <span className="text-[#525866] dark:text-slate-400 font-medium">Encargos mensais:</span>
+                  <span className="font-bold text-[#141619] dark:text-white tabular-nums text-sm">
+                    R$ {resumoAluguel.totalMensalRecorrente.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between text-xs">
+                  <span className="text-emerald-800 dark:text-emerald-300 font-bold">Valor Total (valores + taxas):</span>
+                  <span className="font-bold text-emerald-800 dark:text-emerald-300 tabular-nums text-sm">
+                    R$ {resumoAluguel.somaTodosValores.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">Tipo de garantia</label>
-              <select
-                value={tipoGarantidor}
-                onChange={(e) => setTipoGarantidor(e.target.value as any)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
-              >
-                <option value="caucao">Caução em dinheiro</option>
-                <option value="capitalizacao">Título de capitalização</option>
-                <option value="seguro_fianca">Seguro fiança</option>
-                <option value="fiador">Fiador</option>
-              </select>
+
+            <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-sm font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
+                  <span>Tipo(s) de garantia *</span>
+                </label>
+                <span className="text-xs font-medium text-[#525866] dark:text-slate-400">
+                  Pode selecionar mais de uma ({tiposGarantidor.length} selecionada{tiposGarantidor.length > 1 ? 's' : ''})
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'caucao', label: 'Caução' },
+                    { id: 'capitalizacao', label: 'Capitalização' },
+                    { id: 'seguro_fianca', label: 'Seguro Fiança' },
+                    { id: 'fiador', label: 'Fiador Tradicional' }
+                  ] as const
+                ).map((g) => {
+                  const ativo = tiposGarantidor.includes(g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => toggleTipoGarantia(g.id)}
+                      className={`p-2.5 rounded-lg border text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
+                        ativo
+                          ? 'bg-red-50 dark:bg-red-950/40 border-[#B91C1C] dark:border-red-600 text-[#141619] dark:text-white'
+                          : 'bg-white dark:bg-[#151921] border-[#E2DFD7] dark:border-[#252B37] text-[#525866] dark:text-slate-300 hover:border-[#C9C4B8] dark:hover:border-slate-600'
+                      }`}
+                    >
+                      <span>{g.label}</span>
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                          ativo
+                            ? 'bg-[#B91C1C] text-white'
+                            : 'border border-[#C9C4B8] dark:border-slate-600 bg-white dark:bg-[#0D1014]'
+                        }`}
+                      >
+                        {ativo ? <Check className="w-3 h-3 stroke-[3]" /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

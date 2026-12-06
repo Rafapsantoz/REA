@@ -1,0 +1,502 @@
+import { supabase } from '../lib/supabase';
+import {
+  CargoFuncao,
+  Cliente,
+  ContratoLocacaoCompleto,
+  Corretor,
+  DadosImobiliaria,
+  Imovel,
+  PerfilCargo,
+  VisitaLead
+} from '../types';
+
+export const EMPRESA_ID_PADRAO = 'principal';
+
+export interface EmpresaConfigRow {
+  id: string;
+  nome_fantasia: string;
+  creci: string;
+  regiao_creci: string;
+  email: string;
+  telefone: string;
+  site: string;
+  endereco: string;
+  cidade: string;
+  observacao_sede: string;
+}
+
+export interface CargoRow {
+  id?: string;
+  empresa_id: string;
+  nome: string;
+  perfil: PerfilCargo;
+}
+
+export interface CorretorRow {
+  id: string;
+  empresa_id: string;
+  nome: string;
+  creci: string;
+  email: string;
+  telefone: string;
+  cpf: string | null;
+  rg: string | null;
+  data_nascimento: string | null;
+  data_admissao: string | null;
+  cargo: string;
+  perfil_funcao: PerfilCargo;
+  endereco: Corretor['endereco'] | null;
+  area_atuacao: string | null;
+  chave_pix: string | null;
+  turno_horario: string | null;
+  comissao_padrao: number | null;
+  comissao_a_definir: boolean;
+  status: 'ativo' | 'inativo';
+  data_cadastro: string;
+  total_contratos: number;
+  total_imoveis: number;
+  avatar_url: string | null;
+  bio: string | null;
+  informacoes_adicionais: string | null;
+}
+
+export interface ContratoRow {
+  id: string;
+  empresa_id: string;
+  numero_ordem: string;
+  imovel_id: number;
+  imovel_endereco: string;
+  imovel_bairro: string;
+  imovel_cidade: string;
+  fotos_imovel: ContratoLocacaoCompleto['fotosImovel'];
+  corretor_responsavel: string;
+  corretores_responsaveis: string[];
+  comissoes_pagas: Record<string, boolean>;
+  status: ContratoLocacaoCompleto['status'];
+  processo_ativo: ContratoLocacaoCompleto['processoAtivo'];
+  locador: ContratoLocacaoCompleto['locador'];
+  locatario: ContratoLocacaoCompleto['locatario'];
+  segundo_locatario: ContratoLocacaoCompleto['segundoLocatario'] | null;
+  locatarios_adicionais: ContratoLocacaoCompleto['locatariosAdicionais'];
+  testemunhas: ContratoLocacaoCompleto['testemunhas'];
+  moradores: ContratoLocacaoCompleto['moradores'];
+  valores: ContratoLocacaoCompleto['valores'];
+  vigencia: ContratoLocacaoCompleto['vigencia'];
+  checklist_abertura: ContratoLocacaoCompleto['checklistAbertura'];
+  checklist_encerramento: ContratoLocacaoCompleto['checklistEncerramento'];
+  anexos: ContratoLocacaoCompleto['anexos'];
+}
+
+export interface ImovelRow {
+  id: number;
+  empresa_id: string;
+  codigo: string;
+  titulo: string;
+  categoria: Imovel['categoria'];
+  subtipo: Imovel['subtipo'];
+  finalidade: Imovel['finalidade'];
+  bairro: string;
+  cidade: string;
+  valor: number;
+  proprietario_id: string;
+  proprietario_nome: string;
+  status: Imovel['status'];
+  area: string;
+  quartos: number;
+  suites: number;
+  vagas: number;
+  foto: string;
+  fotos: string[];
+  dias_no_patio: number;
+  descricao: string;
+  localizacao_chave: string;
+  matricula: string;
+  iptu_itr: string;
+  aceita_financiamento: boolean;
+  taxa_adm_locacao: number | null;
+}
+
+export interface ClienteRow {
+  id: string;
+  empresa_id: string;
+  nome: string;
+  telefone: string;
+  telefone_limpo: string;
+  cpf_cnpj: string;
+  email: string;
+  tipo: Cliente['tipo'];
+  corretor_responsavel: string;
+  status_atendimento: Cliente['statusAtendimento'];
+  notas: string[];
+  imoveis_vinculados_ids: number[];
+  contrato_ativo: Cliente['contratoAtivo'] | null;
+  perfil_busca: Cliente['perfilBusca'] | null;
+}
+
+export interface VisitaRow {
+  id: string;
+  empresa_id: string;
+  cliente_id: string;
+  cliente_nome: string;
+  cliente_telefone: string;
+  imovel_id: number;
+  imovel_titulo: string;
+  data: string;
+  horario: string;
+  corretor: string;
+  status: VisitaLead['status'];
+  valor_proposta: number | null;
+  observacoes: string;
+}
+
+function mapEmpresaFromRow(row: EmpresaConfigRow): DadosImobiliaria {
+  return {
+    nomeFantasia: row.nome_fantasia,
+    creci: row.creci,
+    regiaoCreci: row.regiao_creci,
+    email: row.email,
+    telefone: row.telefone,
+    site: row.site || '',
+    endereco: row.endereco || '',
+    cidade: row.cidade,
+    observacaoSede: row.observacao_sede || ''
+  };
+}
+
+function mapCorretorFromRow(row: CorretorRow): Corretor {
+  return {
+    id: row.id,
+    nome: row.nome,
+    creci: row.creci || '',
+    email: row.email || '',
+    telefone: row.telefone || '',
+    cpf: row.cpf || undefined,
+    rg: row.rg || undefined,
+    dataNascimento: row.data_nascimento || undefined,
+    dataAdmissao: row.data_admissao || undefined,
+    cargo: row.cargo,
+    perfilFuncao: row.perfil_funcao,
+    endereco: row.endereco || undefined,
+    areaAtuacao: row.area_atuacao || undefined,
+    chavePix: row.chave_pix || undefined,
+    turnoHorario: row.turno_horario || undefined,
+    comissaoPadrao: row.comissao_padrao !== null ? Number(row.comissao_padrao) : undefined,
+    comissaoADefinir: row.comissao_a_definir,
+    status: row.status,
+    dataCadastro: row.data_cadastro,
+    totalContratos: row.total_contratos,
+    totalImoveis: row.total_imoveis,
+    avatarUrl: row.avatar_url || undefined,
+    bio: row.bio || undefined,
+    informacoesAdicionais: row.informacoes_adicionais || undefined
+  };
+}
+
+function mapCorretorToRow(corretor: Corretor): CorretorRow {
+  return {
+    id: corretor.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    nome: corretor.nome,
+    creci: corretor.creci || '',
+    email: corretor.email || '',
+    telefone: corretor.telefone || '',
+    cpf: corretor.cpf || null,
+    rg: corretor.rg || null,
+    data_nascimento: corretor.dataNascimento || null,
+    data_admissao: corretor.dataAdmissao || null,
+    cargo: corretor.cargo,
+    perfil_funcao: corretor.perfilFuncao || 'geral',
+    endereco: corretor.endereco || null,
+    area_atuacao: corretor.areaAtuacao || null,
+    chave_pix: corretor.chavePix || null,
+    turno_horario: corretor.turnoHorario || null,
+    comissao_padrao: corretor.comissaoPadrao ?? null,
+    comissao_a_definir: Boolean(corretor.comissaoADefinir),
+    status: corretor.status,
+    data_cadastro: corretor.dataCadastro,
+    total_contratos: corretor.totalContratos ?? 0,
+    total_imoveis: corretor.totalImoveis ?? 0,
+    avatar_url: corretor.avatarUrl || null,
+    bio: corretor.bio || null,
+    informacoes_adicionais: corretor.informacoesAdicionais || null
+  };
+}
+
+function mapContratoFromRow(row: ContratoRow): ContratoLocacaoCompleto {
+  return {
+    id: row.id,
+    numeroOrdem: row.numero_ordem,
+    imovelId: row.imovel_id,
+    imovelEndereco: row.imovel_endereco,
+    imovelBairro: row.imovel_bairro,
+    imovelCidade: row.imovel_cidade,
+    fotosImovel: row.fotos_imovel || [],
+    corretorResponsavel: row.corretor_responsavel,
+    corretoresResponsaveis: row.corretores_responsaveis || [],
+    comissoesPagas: row.comissoes_pagas || {},
+    status: row.status,
+    processoAtivo: row.processo_ativo,
+    locador: row.locador,
+    locatario: row.locatario,
+    segundoLocatario: row.segundo_locatario || undefined,
+    locatariosAdicionais: row.locatarios_adicionais || [],
+    testemunhas: row.testemunhas || [],
+    moradores: row.moradores || [],
+    valores: row.valores,
+    vigencia: row.vigencia,
+    checklistAbertura: row.checklist_abertura,
+    checklistEncerramento: row.checklist_encerramento,
+    anexos: row.anexos || []
+  };
+}
+
+function mapContratoToRow(contrato: ContratoLocacaoCompleto): ContratoRow {
+  return {
+    id: contrato.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    numero_ordem: contrato.numeroOrdem,
+    imovel_id: contrato.imovelId,
+    imovel_endereco: contrato.imovelEndereco,
+    imovel_bairro: contrato.imovelBairro,
+    imovel_cidade: contrato.imovelCidade,
+    fotos_imovel: contrato.fotosImovel || [],
+    corretor_responsavel: contrato.corretorResponsavel || contrato.corretoresResponsaveis?.[0] || '',
+    corretores_responsaveis: contrato.corretoresResponsaveis || [],
+    comissoes_pagas: contrato.comissoesPagas || {},
+    status: contrato.status,
+    processo_ativo: contrato.processoAtivo,
+    locador: contrato.locador,
+    locatario: contrato.locatario,
+    segundo_locatario: contrato.segundoLocatario || null,
+    locatarios_adicionais: contrato.locatariosAdicionais || [],
+    testemunhas: contrato.testemunhas || [],
+    moradores: contrato.moradores || [],
+    valores: contrato.valores,
+    vigencia: contrato.vigencia,
+    checklist_abertura: contrato.checklistAbertura,
+    checklist_encerramento: contrato.checklistEncerramento,
+    anexos: contrato.anexos || []
+  };
+}
+
+function mapImovelFromRow(row: ImovelRow): Imovel {
+  return {
+    id: row.id,
+    codigo: row.codigo,
+    titulo: row.titulo,
+    categoria: row.categoria,
+    subtipo: row.subtipo,
+    finalidade: row.finalidade,
+    bairro: row.bairro,
+    cidade: row.cidade,
+    valor: Number(row.valor),
+    proprietarioId: row.proprietario_id,
+    proprietarioNome: row.proprietario_nome,
+    status: row.status,
+    area: row.area,
+    quartos: row.quartos,
+    suites: row.suites,
+    vagas: row.vagas,
+    foto: row.foto,
+    fotos: row.fotos || [],
+    diasNoPatio: row.dias_no_patio,
+    descricao: row.descricao,
+    localizacaoChave: row.localizacao_chave,
+    matricula: row.matricula,
+    iptuItr: row.iptu_itr,
+    aceitaFinanciamento: row.aceita_financiamento,
+    taxaAdmLocacao: row.taxa_adm_locacao !== null ? Number(row.taxa_adm_locacao) : undefined
+  };
+}
+
+function mapClienteFromRow(row: ClienteRow): Cliente {
+  return {
+    id: row.id,
+    nome: row.nome,
+    telefone: row.telefone,
+    telefoneLimpo: row.telefone_limpo,
+    cpfCnpj: row.cpf_cnpj,
+    email: row.email,
+    tipo: row.tipo,
+    corretorResponsavel: row.corretor_responsavel,
+    statusAtendimento: row.status_atendimento,
+    notas: row.notas || [],
+    imoveisVinculadosIds: row.imoveis_vinculados_ids || [],
+    contratoAtivo: row.contrato_ativo || undefined,
+    perfilBusca: row.perfil_busca || undefined
+  };
+}
+
+function mapVisitaFromRow(row: VisitaRow): VisitaLead {
+  return {
+    id: row.id,
+    clienteId: row.cliente_id,
+    clienteNome: row.cliente_nome,
+    clienteTelefone: row.cliente_telefone,
+    imovelId: row.imovel_id,
+    imovelTitulo: row.imovel_titulo,
+    data: row.data,
+    horario: row.horario,
+    corretor: row.corretor,
+    status: row.status,
+    valorProposta: row.valor_proposta !== null ? Number(row.valor_proposta) : undefined,
+    observacoes: row.observacoes
+  };
+}
+
+export interface EstadoHomologacaoSupabase {
+  empresa: DadosImobiliaria | null;
+  cargos: CargoFuncao[];
+  corretores: Corretor[];
+  contratos: ContratoLocacaoCompleto[];
+  imoveis: Imovel[];
+  clientes: Cliente[];
+  visitas: VisitaLead[];
+}
+
+export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupabase | null> {
+  if (!supabase) return null;
+
+  const [
+    empresaRes,
+    cargosRes,
+    corretoresRes,
+    contratosRes,
+    imoveisRes,
+    clientesRes,
+    visitasRes
+  ] = await Promise.all([
+    supabase.from('empresa_config').select('*').eq('id', EMPRESA_ID_PADRAO).maybeSingle(),
+    supabase.from('cargos').select('nome, perfil').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
+    supabase.from('corretores').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
+    supabase.from('contratos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: false }),
+    supabase.from('imoveis').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('id', { ascending: false }),
+    supabase.from('clientes').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
+    supabase.from('visitas').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true })
+  ]);
+
+  const errors = [
+    empresaRes.error,
+    cargosRes.error,
+    corretoresRes.error,
+    contratosRes.error,
+    imoveisRes.error,
+    clientesRes.error,
+    visitasRes.error
+  ].filter(Boolean);
+
+  if (errors.length > 0) {
+    throw errors[0];
+  }
+
+  return {
+    empresa: empresaRes.data ? mapEmpresaFromRow(empresaRes.data as EmpresaConfigRow) : null,
+    cargos: (cargosRes.data || []).map((r) => ({ nome: r.nome, perfil: r.perfil as PerfilCargo })),
+    corretores: (corretoresRes.data || []).map((r) => mapCorretorFromRow(r as CorretorRow)),
+    contratos: (contratosRes.data || []).map((r) => mapContratoFromRow(r as ContratoRow)),
+    imoveis: (imoveisRes.data || []).map((r) => mapImovelFromRow(r as ImovelRow)),
+    clientes: (clientesRes.data || []).map((r) => mapClienteFromRow(r as ClienteRow)),
+    visitas: (visitasRes.data || []).map((r) => mapVisitaFromRow(r as VisitaRow))
+  };
+}
+
+export async function salvarEmpresaSupabase(dados: DadosImobiliaria): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('empresa_config').upsert({
+    id: EMPRESA_ID_PADRAO,
+    nome_fantasia: dados.nomeFantasia,
+    creci: dados.creci,
+    regiao_creci: dados.regiaoCreci,
+    email: dados.email,
+    telefone: dados.telefone,
+    site: dados.site || '',
+    endereco: dados.endereco || '',
+    cidade: dados.cidade,
+    observacao_sede: dados.observacaoSede || '',
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+}
+
+export async function adicionarCargoSupabase(cargo: CargoFuncao): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('cargos').upsert(
+    {
+      empresa_id: EMPRESA_ID_PADRAO,
+      nome: cargo.nome,
+      perfil: cargo.perfil
+    },
+    { onConflict: 'empresa_id,nome' }
+  );
+  if (error) throw error;
+}
+
+export async function atualizarCargoPerfilSupabase(nome: string, perfil: PerfilCargo): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('cargos')
+    .update({ perfil })
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('nome', nome);
+  if (error) throw error;
+}
+
+export async function removerCargoSupabase(nome: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('cargos')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('nome', nome);
+  if (error) throw error;
+}
+
+export async function salvarCorretorSupabase(corretor: Corretor): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('corretores').upsert(mapCorretorToRow(corretor));
+  if (error) throw error;
+}
+
+export async function excluirCorretorSupabase(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('corretores')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function salvarContratoSupabase(contrato: ContratoLocacaoCompleto): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('contratos').upsert({
+    ...mapContratoToRow(contrato),
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+}
+
+export async function excluirContratoSupabase(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('contratos')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function obterVinculoUsuarioEmpresa(userId: string): Promise<{ nome: string; cargo: string; avatar: string } | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('empresa_usuarios')
+    .select('nome, cargo')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    nome: data.nome,
+    cargo: data.cargo,
+    avatar: data.nome.charAt(0).toUpperCase() || 'U'
+  };
+}

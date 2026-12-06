@@ -1,13 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { DesktopView } from './components/DesktopView';
 import { AdminView } from './components/AdminView';
 import { LoginView } from './components/LoginView';
 import { INITIAL_CLIENTES, INITIAL_IMOVEIS, INITIAL_VISITAS } from './mockData';
 import { INITIAL_CONTRATOS } from './mockContratos';
-import { INITIAL_CORRETORES } from './mockCorretores';
-import { Cliente, Imovel, VisitaLead, ContratoLocacaoCompleto, Corretor, DadosImobiliaria } from './types';
-import { ToastProvider } from './components/Toast';
+import { INITIAL_CORRETORES, carregarCargosDoStorage } from './mockCorretores';
+import {
+  CargoFuncao,
+  Cliente,
+  ContratoLocacaoCompleto,
+  Corretor,
+  DadosImobiliaria,
+  Imovel,
+  PerfilCargo,
+  VisitaLead
+} from './types';
+import { ToastProvider, useToast } from './components/Toast';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import {
+  adicionarCargoSupabase,
+  atualizarCargoPerfilSupabase,
+  carregarDadosHomologacao,
+  excluirContratoSupabase,
+  excluirCorretorSupabase,
+  obterVinculoUsuarioEmpresa,
+  removerCargoSupabase,
+  salvarContratoSupabase,
+  salvarCorretorSupabase,
+  salvarEmpresaSupabase
+} from './services/imobiRepository';
 
 const DEFAULT_DADOS_EMPRESA: DadosImobiliaria = {
   nomeFantasia: 'Manoel Jerônimo Imóveis',
@@ -15,13 +37,23 @@ const DEFAULT_DADOS_EMPRESA: DadosImobiliaria = {
   regiaoCreci: '2ª Região / SP',
   email: 'manoel.jeronimo@imobiliariajeronimo.com.br',
   telefone: '(19) 99303-0194',
+  site: 'https://imobiliariajeronimo.com.br',
+  endereco: 'Centro, Mococa / SP',
   cidade: 'Mococa / SP',
   observacaoSede: 'Atendimento regional'
 };
 
-export function App() {
-  // Controle de Sessão de Acesso / Demonstração Privada
-  const [usuarioLogado, setUsuarioLogado] = useState<{ nome: string; email: string; cargo: string; avatar: string } | null>(() => {
+interface UsuarioSessao {
+  nome: string;
+  email: string;
+  cargo: string;
+  avatar: string;
+}
+
+function AppConteudo() {
+  const { showToast } = useToast();
+
+  const [usuarioLogado, setUsuarioLogado] = useState<UsuarioSessao | null>(() => {
     const savedLocal = localStorage.getItem('rpsec_auth_session');
     if (savedLocal) {
       try {
@@ -41,16 +73,11 @@ export function App() {
     return null;
   });
 
-  const handleLogout = () => {
-    localStorage.removeItem('rpsec_auth_session');
-    sessionStorage.removeItem('rpsec_auth_session');
-    setUsuarioLogado(null);
-  };
-
-  const [clientes, setClientes] = useState<Cliente[]>(INITIAL_CLIENTES);
-  const [imoveis, setImoveis] = useState<Imovel[]>(INITIAL_IMOVEIS);
-  const [visitas, setVisitas] = useState<VisitaLead[]>(INITIAL_VISITAS);
+  const [clientes, setClientes] = useState<Cliente[]>(() => (isSupabaseConfigured ? [] : INITIAL_CLIENTES));
+  const [imoveis, setImoveis] = useState<Imovel[]>(() => (isSupabaseConfigured ? [] : INITIAL_IMOVEIS));
+  const [visitas, setVisitas] = useState<VisitaLead[]>(() => (isSupabaseConfigured ? [] : INITIAL_VISITAS));
   const [contratos, setContratos] = useState<ContratoLocacaoCompleto[]>(() => {
+    if (isSupabaseConfigured) return [];
     const saved = localStorage.getItem('rpsec_imobi_contratos');
     if (saved !== null) {
       try {
@@ -62,14 +89,8 @@ export function App() {
     return INITIAL_CONTRATOS;
   });
 
-  useEffect(() => {
-    localStorage.setItem('rpsec_imobi_contratos', JSON.stringify(contratos));
-  }, [contratos]);
-
-  // Aba Principal do Sistema: 'contratos' (Painel Operacional) ou 'admin' (Administração & Corretores)
   const [currentTab, setCurrentTab] = useState<'contratos' | 'admin'>('contratos');
 
-  // Gestão de Corretores com persistência local
   const [corretores, setCorretores] = useState<Corretor[]>(() => {
     const saved = localStorage.getItem('rpsec_imobi_corretores');
     if (saved) {
@@ -82,11 +103,8 @@ export function App() {
     return INITIAL_CORRETORES;
   });
 
-  useEffect(() => {
-    localStorage.setItem('rpsec_imobi_corretores', JSON.stringify(corretores));
-  }, [corretores]);
+  const [cargos, setCargos] = useState<CargoFuncao[]>(() => carregarCargosDoStorage());
 
-  // Dados institucionais da imobiliária com persistência local
   const [dadosEmpresa, setDadosEmpresa] = useState<DadosImobiliaria>(() => {
     const saved = localStorage.getItem('rpsec_imobi_empresa');
     if (saved) {
@@ -99,15 +117,12 @@ export function App() {
     return DEFAULT_DADOS_EMPRESA;
   });
 
-  useEffect(() => {
-    localStorage.setItem('rpsec_imobi_empresa', JSON.stringify(dadosEmpresa));
-  }, [dadosEmpresa]);
+  const [sincronizandoNuvem, setSincronizandoNuvem] = useState(false);
 
-  // Gerenciamento de Tema (Claro / Escuro) com persistência
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('rpsec_imobi_theme');
     if (saved === 'light' || saved === 'dark') return saved;
-    return 'dark'; // Padrão escuro sofisticado
+    return 'dark';
   });
 
   useEffect(() => {
@@ -120,8 +135,107 @@ export function App() {
     localStorage.setItem('rpsec_imobi_theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_contratos', JSON.stringify(contratos));
+  }, [contratos]);
+
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_corretores', JSON.stringify(corretores));
+  }, [corretores]);
+
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(cargos));
+  }, [cargos]);
+
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_empresa', JSON.stringify(dadosEmpresa));
+  }, [dadosEmpresa]);
+
+  const sincronizarComSupabase = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) return;
+
+    setSincronizandoNuvem(true);
+    try {
+      const dados = await carregarDadosHomologacao();
+      if (!dados) return;
+
+      if (dados.empresa) setDadosEmpresa(dados.empresa);
+      if (dados.cargos.length > 0) setCargos(dados.cargos);
+      if (dados.corretores.length > 0) setCorretores(dados.corretores);
+      setContratos(dados.contratos);
+      setImoveis(dados.imoveis);
+      setClientes(dados.clientes);
+      setVisitas(dados.visitas);
+    } catch (err) {
+      console.error('Falha ao carregar dados do Supabase:', err);
+      showToast('Falha ao sincronizar com o banco Supabase. Usando cache local.', 'error');
+    } finally {
+      setSincronizandoNuvem(false);
+    }
+  }, [showToast]);
+
+  // Verifica sessão real no Supabase Auth ao carregar e em mudanças de auth
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let ativo = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!ativo) return;
+      const user = data.session?.user;
+      if (!user) {
+        localStorage.removeItem('rpsec_auth_session');
+        sessionStorage.removeItem('rpsec_auth_session');
+        setUsuarioLogado(null);
+        return;
+      }
+      const vinculo = await obterVinculoUsuarioEmpresa(user.id);
+      if (!ativo) return;
+      setUsuarioLogado((atual) => atual || {
+        nome: vinculo?.nome || user.email?.split('@')[0] || 'Usuário',
+        email: user.email || '',
+        cargo: vinculo?.cargo || 'Equipe',
+        avatar: vinculo?.avatar || 'U'
+      });
+      sincronizarComSupabase();
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        localStorage.removeItem('rpsec_auth_session');
+        sessionStorage.removeItem('rpsec_auth_session');
+        setUsuarioLogado(null);
+      } else if (event === 'SIGNED_IN') {
+        sincronizarComSupabase();
+      }
+    });
+
+    return () => {
+      ativo = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [sincronizarComSupabase]);
+
+  const handleLogout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut().catch((err) => console.error('Erro ao encerrar sessão Supabase:', err));
+    }
+    localStorage.removeItem('rpsec_auth_session');
+    sessionStorage.removeItem('rpsec_auth_session');
+    setUsuarioLogado(null);
+  };
+
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+  };
+
+  const persistirNaNuvem = (operacao: Promise<void>, contexto: string) => {
+    operacao.catch((err) => {
+      console.error(`Erro ao sincronizar ${contexto} no Supabase:`, err);
+      showToast(`Não foi possível salvar ${contexto} na nuvem. Verifique sua conexão.`, 'error');
+    });
   };
 
   const handleAddImovel = (novo: Imovel) => {
@@ -144,111 +258,151 @@ export function App() {
     setClientes(prev => prev.map(c => c.id === id ? { ...c, statusAtendimento: status } : c));
   };
 
-  const handleUpdateVisitaStatus = (id: string, status: VisitaLead['status']) => {
-    setVisitas(prev => prev.map(v => v.id === id ? { ...v, status } : v));
-  };
-
   const handleUpdateContrato = (contratoAtualizado: ContratoLocacaoCompleto) => {
     setContratos(prev => prev.map(c => c.id === contratoAtualizado.id ? contratoAtualizado : c));
+    persistirNaNuvem(salvarContratoSupabase(contratoAtualizado), `contrato nº ${contratoAtualizado.numeroOrdem}`);
   };
 
   const handleAddContrato = (novoContrato: ContratoLocacaoCompleto) => {
     setContratos(prev => [novoContrato, ...prev]);
+    persistirNaNuvem(salvarContratoSupabase(novoContrato), `novo contrato nº ${novoContrato.numeroOrdem}`);
   };
 
   const handleDeleteContrato = (id: string) => {
     setContratos(prev => prev.filter(c => c.id !== id));
+    persistirNaNuvem(excluirContratoSupabase(id), 'exclusão do contrato');
   };
 
-  // Handlers de Corretores
   const handleAddCorretor = (novo: Corretor) => {
     setCorretores(prev => [novo, ...prev]);
+    persistirNaNuvem(salvarCorretorSupabase(novo), `colaborador ${novo.nome}`);
   };
 
   const handleUpdateCorretor = (corretorAtualizado: Corretor) => {
     setCorretores(prev => prev.map(c => c.id === corretorAtualizado.id ? corretorAtualizado : c));
+    persistirNaNuvem(salvarCorretorSupabase(corretorAtualizado), `colaborador ${corretorAtualizado.nome}`);
   };
 
   const handleDeleteCorretor = (id: string) => {
     setCorretores(prev => prev.filter(c => c.id !== id));
+    persistirNaNuvem(excluirCorretorSupabase(id), 'exclusão do colaborador');
   };
 
-  // Se não estiver logado, exibe a tela de login exclusiva da imobiliária
+  const handleUpdateDadosEmpresa = (novosDados: DadosImobiliaria) => {
+    setDadosEmpresa(novosDados);
+    persistirNaNuvem(salvarEmpresaSupabase(novosDados), 'dados da imobiliária');
+  };
+
+  const handleAddCargo = (cargo: CargoFuncao) => {
+    setCargos(prev => [...prev, cargo]);
+    persistirNaNuvem(adicionarCargoSupabase(cargo), `cargo ${cargo.nome}`);
+  };
+
+  const handleUpdateCargoPerfil = (nomeCargo: string, perfil: PerfilCargo) => {
+    setCargos(prev => prev.map(c => c.nome === nomeCargo ? { ...c, perfil } : c));
+    persistirNaNuvem(atualizarCargoPerfilSupabase(nomeCargo, perfil), `perfil do cargo ${nomeCargo}`);
+  };
+
+  const handleRemoveCargo = (nomeCargo: string) => {
+    setCargos(prev => prev.filter(c => c.nome !== nomeCargo));
+    persistirNaNuvem(removerCargoSupabase(nomeCargo), `remoção do cargo ${nomeCargo}`);
+  };
+
   if (!usuarioLogado) {
     return (
-      <ToastProvider>
-        <LoginView 
-          onLoginSuccess={setUsuarioLogado} 
-          theme={theme}
-          onToggleTheme={toggleTheme}
-        />
-      </ToastProvider>
+      <LoginView
+        onLoginSuccess={(sessao) => {
+          setUsuarioLogado(sessao);
+          sincronizarComSupabase();
+        }}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
     );
   }
 
   return (
-    <ToastProvider>
-      <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#0D1014] text-[#141619] dark:text-[#F1F3F5] flex flex-col transition-colors duration-200">
-        {/* Top Navigation com Abas de Contratos & Administração */}
-        <Navbar 
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          currentTab={currentTab}
-          onTabChange={setCurrentTab}
-          totalCorretores={corretores.length}
-          usuarioLogado={usuarioLogado}
-          onLogout={handleLogout}
-          dadosEmpresa={dadosEmpresa}
-        />
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#0D1014] text-[#141619] dark:text-[#F1F3F5] flex flex-col transition-colors duration-200">
+      <Navbar
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        currentTab={currentTab}
+        onTabChange={setCurrentTab}
+        totalCorretores={corretores.length}
+        usuarioLogado={usuarioLogado}
+        onLogout={handleLogout}
+        dadosEmpresa={dadosEmpresa}
+      />
 
-        {/* Main Content Area */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          {currentTab === 'contratos' && (
-            <DesktopView
-              clientes={clientes}
-              imoveis={imoveis}
-              visitas={visitas}
-              contratos={contratos}
-              corretores={corretores}
-              onAddImovel={handleAddImovel}
-              onAddCliente={handleAddCliente}
-              onUpdateImovelStatus={handleUpdateImovelStatus}
-              onUpdateClienteStatus={handleUpdateClienteStatus}
-              onUpdateImovel={handleUpdateImovel}
-              onUpdateContrato={handleUpdateContrato}
-              onAddContrato={handleAddContrato}
-              onDeleteContrato={handleDeleteContrato}
-            />
-          )}
+      {sincronizandoNuvem && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-900/50 px-4 py-1.5 text-center text-xs font-medium text-emerald-800 dark:text-emerald-300">
+          Sincronizando dados com o banco de homologação Supabase...
+        </div>
+      )}
 
-          {currentTab === 'admin' && (
-            <AdminView
-              corretores={corretores}
-              contratos={contratos}
-              dadosEmpresa={dadosEmpresa}
-              onUpdateDadosEmpresa={setDadosEmpresa}
-              onAddCorretor={handleAddCorretor}
-              onUpdateCorretor={handleUpdateCorretor}
-              onDeleteCorretor={handleDeleteCorretor}
-            />
-          )}
-        </main>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {currentTab === 'contratos' && (
+          <DesktopView
+            clientes={clientes}
+            imoveis={imoveis}
+            visitas={visitas}
+            contratos={contratos}
+            corretores={corretores}
+            onAddImovel={handleAddImovel}
+            onAddCliente={handleAddCliente}
+            onUpdateImovelStatus={handleUpdateImovelStatus}
+            onUpdateClienteStatus={handleUpdateClienteStatus}
+            onUpdateImovel={handleUpdateImovel}
+            onUpdateContrato={handleUpdateContrato}
+            onAddContrato={handleAddContrato}
+            onDeleteContrato={handleDeleteContrato}
+          />
+        )}
 
-        {/* Rodapé Institucional */}
-        <footer className="border-t border-[#E2DFD7] dark:border-[#252B37] bg-white dark:bg-[#151921] py-4 px-4 sm:px-6 text-xs text-[#525866] dark:text-slate-400 transition-colors duration-200">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 font-medium">
-              <span>© {new Date().getFullYear()} {dadosEmpresa.nomeFantasia} (CRECI {dadosEmpresa.creci})</span>
-              <span className="hidden sm:inline text-[#E2DFD7] dark:text-[#252B37]">|</span>
-              <span>{dadosEmpresa.cidade} — Plantão {dadosEmpresa.telefone}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>Desenvolvido por</span>
-              <strong className="text-[#141619] dark:text-slate-200 font-semibold">RPsecti Soluções Inteligentes</strong>
-            </div>
+        {currentTab === 'admin' && (
+          <AdminView
+            corretores={corretores}
+            contratos={contratos}
+            dadosEmpresa={dadosEmpresa}
+            cargosExternos={cargos}
+            onAddCargo={handleAddCargo}
+            onUpdateCargoPerfil={handleUpdateCargoPerfil}
+            onRemoveCargo={handleRemoveCargo}
+            onUpdateDadosEmpresa={handleUpdateDadosEmpresa}
+            onAddCorretor={handleAddCorretor}
+            onUpdateCorretor={handleUpdateCorretor}
+            onDeleteCorretor={handleDeleteCorretor}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-[#E2DFD7] dark:border-[#252B37] bg-white dark:bg-[#151921] py-4 px-4 sm:px-6 text-xs text-[#525866] dark:text-slate-400 transition-colors duration-200">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 font-medium">
+            <span>© {new Date().getFullYear()} {dadosEmpresa.nomeFantasia} (CRECI {dadosEmpresa.creci})</span>
+            <span className="hidden sm:inline text-[#E2DFD7] dark:text-[#252B37]">|</span>
+            <span>{dadosEmpresa.cidade} — Plantão {dadosEmpresa.telefone}</span>
+            {isSupabaseConfigured && (
+              <>
+                <span className="hidden sm:inline text-[#E2DFD7] dark:text-[#252B37]">|</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Base Supabase (Homologação)</span>
+              </>
+            )}
           </div>
-        </footer>
-      </div>
+          <div className="flex items-center gap-1.5">
+            <span>Desenvolvido por</span>
+            <strong className="text-[#141619] dark:text-slate-200 font-semibold">RPsecti Soluções Inteligentes</strong>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <ToastProvider>
+      <AppConteudo />
     </ToastProvider>
   );
 }

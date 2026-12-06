@@ -15,36 +15,54 @@ import {
   Pencil,
   CheckCircle2,
   X,
-  MapPin
+  MapPin,
+  Wallet,
+  Briefcase,
+  Globe
 } from 'lucide-react';
-import { Corretor, ContratoLocacaoCompleto, DadosImobiliaria } from '../types';
-import { DEFAULT_CARGOS } from '../mockCorretores';
+import { CargoFuncao, Corretor, ContratoLocacaoCompleto, DadosImobiliaria, PerfilCargo } from '../types';
+import {
+  carregarCargosDoStorage,
+  inferirPerfilCargo,
+  obterPerfilDoMembro,
+  PERFIL_CARGO_META
+} from '../mockCorretores';
 import { NovoCorretorModal } from './NovoCorretorModal';
 import { ConfirmModal } from './ConfirmModal';
+import { maskTelefone, checarEmail, checarTelefone } from '../utils/masks';
 import { useToast } from './Toast';
 
 interface AdminViewProps {
   corretores: Corretor[];
   contratos: ContratoLocacaoCompleto[];
   dadosEmpresa: DadosImobiliaria;
+  cargosExternos?: CargoFuncao[];
+  onAddCargo?: (cargo: CargoFuncao) => void;
+  onUpdateCargoPerfil?: (nomeCargo: string, perfil: PerfilCargo) => void;
+  onRemoveCargo?: (nomeCargo: string) => void;
   onUpdateDadosEmpresa: (novosDados: DadosImobiliaria) => void;
   onAddCorretor: (novo: Corretor) => void;
   onUpdateCorretor: (corretorAtualizado: Corretor) => void;
   onDeleteCorretor: (id: string) => void;
 }
 
-const SUGESTOES_CARGOS = [
-  'Captador(a) de Imóveis',
-  'Gerente de Contratos',
-  'Consultor(a) Imobiliário',
-  'Coordenador(a) de Vistorias',
-  'Assistente de Locação'
+const SUGESTOES_CARGOS: CargoFuncao[] = [
+  { nome: 'Auxiliar Financeiro', perfil: 'financeiro' },
+  { nome: 'Vistoriador(a) de Imóveis', perfil: 'operacional' },
+  { nome: 'Recepcionista / Atendimento', perfil: 'operacional' },
+  { nome: 'Estagiário(a) de Corretagem', perfil: 'corretor' },
+  { nome: 'Captador(a) de Imóveis', perfil: 'corretor' },
+  { nome: 'Gerente de Contratos', perfil: 'corretor' }
 ];
 
 export const AdminView: React.FC<AdminViewProps> = ({
   corretores,
   contratos,
   dadosEmpresa,
+  cargosExternos,
+  onAddCargo,
+  onUpdateCargoPerfil,
+  onRemoveCargo,
   onUpdateDadosEmpresa,
   onAddCorretor,
   onUpdateCorretor,
@@ -54,12 +72,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'todos' | 'ativo' | 'inativo'>('todos');
+  const [filtroPerfil, setFiltroPerfil] = useState<'todos' | PerfilCargo>('todos');
   const [subAba, setSubAba] = useState<'corretores' | 'cargos' | 'empresa'>('corretores');
 
   // Modais contextuais
-  const [modalNovoCorretorAberto, setModalNovoCorretorAberto] = useState(false);
+  const [modalColaboradorAberto, setModalColaboradorAberto] = useState(false);
+  const [colaboradorEmEdicao, setColaboradorEmEdicao] = useState<Corretor | null>(null);
   const [modalNovoCargoAberto, setModalNovoCargoAberto] = useState(false);
   const [novoCargoInput, setNovoCargoInput] = useState('');
+  const [novoCargoPerfil, setNovoCargoPerfil] = useState<PerfilCargo>('geral');
 
   // Edição dos Dados da Imobiliária
   const [editandoEmpresa, setEditandoEmpresa] = useState(false);
@@ -94,17 +115,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
     onConfirmar: () => {}
   });
 
-  const [cargos, setCargos] = useState<string[]>(() => {
-    const salvos = localStorage.getItem('rpsec_imobi_cargos');
-    if (salvos) {
-      try {
-        return JSON.parse(salvos);
-      } catch (e) {
-        console.error('Falha ao restaurar cargos:', e);
-      }
-    }
-    return DEFAULT_CARGOS;
-  });
+  const [cargosLocais, setCargosLocais] = useState<CargoFuncao[]>(() => carregarCargosDoStorage());
+  const cargos = cargosExternos && cargosExternos.length > 0 ? cargosExternos : cargosLocais;
+
+  const salvarCargos = (lista: CargoFuncao[]) => {
+    setCargosLocais(lista);
+    localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(lista));
+  };
 
   const handleTrocarAba = (aba: 'corretores' | 'cargos' | 'empresa') => {
     setSubAba(aba);
@@ -114,23 +131,33 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   };
 
-  const handleCadastrarCargo = (nomeCustomizado?: string) => {
-    const valor = nomeCustomizado !== undefined ? nomeCustomizado : novoCargoInput;
-    const limpo = valor.trim();
-    if (!limpo) {
+  const handleCadastrarCargo = (cargoCustomizado?: CargoFuncao) => {
+    const nomeLimpo = (cargoCustomizado ? cargoCustomizado.nome : novoCargoInput).trim();
+    const perfilEscolhido = cargoCustomizado ? cargoCustomizado.perfil : novoCargoPerfil;
+
+    if (!nomeLimpo) {
       showToast('Digite o nome do cargo para cadastrar.', 'error');
       return;
     }
-    if (cargos.some(c => c.toLowerCase() === limpo.toLowerCase())) {
-      showToast(`O cargo "${limpo}" já está cadastrado.`, 'error');
+    if (cargos.some(c => c.nome.toLowerCase() === nomeLimpo.toLowerCase())) {
+      showToast(`O cargo "${nomeLimpo}" já está cadastrado.`, 'error');
       return;
     }
-    const novos = [...cargos, limpo];
-    setCargos(novos);
-    localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(novos));
+    const novoCargo = { nome: nomeLimpo, perfil: perfilEscolhido };
+    const novos = [...cargos, novoCargo];
+    salvarCargos(novos);
+    onAddCargo?.(novoCargo);
     setNovoCargoInput('');
+    setNovoCargoPerfil('geral');
     setModalNovoCargoAberto(false);
-    showToast(`Cargo "${limpo}" cadastrado.`, 'success');
+    showToast(`Cargo "${nomeLimpo}" cadastrado.`, 'success');
+  };
+
+  const handleAlterarPerfilCargo = (nomeCargo: string, novoPerfil: PerfilCargo) => {
+    const novos = cargos.map(c => c.nome === nomeCargo ? { ...c, perfil: novoPerfil } : c);
+    salvarCargos(novos);
+    onUpdateCargoPerfil?.(nomeCargo, novoPerfil);
+    showToast(`Perfil do cargo "${nomeCargo}" atualizado para ${PERFIL_CARGO_META[novoPerfil].label}.`, 'info');
   };
 
   const handleRemoverCargo = (cargoParaRemover: string) => {
@@ -138,9 +165,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
       showToast('Mantenha pelo menos um cargo cadastrado.', 'error');
       return;
     }
-    const corretoresComEsseCargo = corretores.filter(c => c.cargo === cargoParaRemover);
-    const avisoVinculo = corretoresComEsseCargo.length > 0
-      ? ` Atenção: existem ${corretoresComEsseCargo.length} corretor(es) vinculados a esta função (${corretoresComEsseCargo.map(c => c.nome).join(', ')}).`
+    const vinculados = corretores.filter(c => c.cargo === cargoParaRemover);
+    const avisoVinculo = vinculados.length > 0
+      ? ` Atenção: existem ${vinculados.length} colaborador(es) vinculados a esta função (${vinculados.map(c => c.nome).join(', ')}).`
       : '';
 
     setModalConfirmacao({
@@ -150,9 +177,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
       nomeItem: cargoParaRemover,
       confirmText: 'Excluir cargo',
       onConfirmar: () => {
-        const novos = cargos.filter(c => c !== cargoParaRemover);
-        setCargos(novos);
-        localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(novos));
+        const novos = cargos.filter(c => c.nome !== cargoParaRemover);
+        salvarCargos(novos);
+        onRemoveCargo?.(cargoParaRemover);
         showToast(`Cargo "${cargoParaRemover}" removido.`, 'info');
       }
     });
@@ -183,6 +210,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
       regiaoCreci: formEmpresa.regiaoCreci.trim() || '2ª Região / SP',
       email: formEmpresa.email.trim().toLowerCase(),
       telefone: formEmpresa.telefone.trim(),
+      site: (formEmpresa.site || '').trim(),
+      endereco: (formEmpresa.endereco || '').trim(),
       cidade: formEmpresa.cidade.trim() || 'Mococa / SP',
       observacaoSede: formEmpresa.observacaoSede.trim()
     });
@@ -190,29 +219,34 @@ export const AdminView: React.FC<AdminViewProps> = ({
     showToast('Dados da imobiliária salvos.', 'success');
   };
 
-  const totalCorretores = corretores.length;
-  const corretoresAtivos = corretores.filter(c => c.status === 'ativo').length;
-  const corretoresInativos = corretores.filter(c => c.status === 'inativo').length;
+  const totalEquipe = corretores.length;
+  const membrosAtivos = corretores.filter(c => c.status === 'ativo').length;
+  const membrosInativos = corretores.filter(c => c.status === 'inativo').length;
   const totalComEmail = corretores.filter(c => !!c.email && c.email.includes('@')).length;
 
-  const corretoresFiltrados = corretores.filter(c => {
-    if (filtroStatus !== 'todos' && c.status !== filtroStatus) return false;
+  const membrosFiltrados = corretores.filter(membro => {
+    if (filtroStatus !== 'todos' && membro.status !== filtroStatus) return false;
+    const perfilMembro = obterPerfilDoMembro(membro, cargos);
+    if (filtroPerfil !== 'todos' && perfilMembro !== filtroPerfil) return false;
+
     if (busca.trim()) {
       const q = busca.toLowerCase().trim();
       return (
-        c.nome.toLowerCase().includes(q) ||
-        c.creci.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.cargo.toLowerCase().includes(q)
+        membro.nome.toLowerCase().includes(q) ||
+        (membro.creci || '').toLowerCase().includes(q) ||
+        (membro.email || '').toLowerCase().includes(q) ||
+        (membro.telefone || '').toLowerCase().includes(q) ||
+        (membro.cpf || '').toLowerCase().includes(q) ||
+        membro.cargo.toLowerCase().includes(q)
       );
     }
     return true;
   });
 
-  const handleToggleStatus = (corretor: Corretor) => {
-    const novoStatus = corretor.status === 'ativo' ? 'inativo' : 'ativo';
-    onUpdateCorretor({ ...corretor, status: novoStatus });
-    showToast(`Status de ${corretor.nome} alterado para ${novoStatus}.`, 'info');
+  const handleToggleStatus = (membro: Corretor) => {
+    const novoStatus = membro.status === 'ativo' ? 'inativo' : 'ativo';
+    onUpdateCorretor({ ...membro, status: novoStatus });
+    showToast(`Status de ${membro.nome} alterado para ${novoStatus}.`, 'info');
   };
 
   const handleCopiarEmail = (email: string, nome: string) => {
@@ -220,16 +254,26 @@ export const AdminView: React.FC<AdminViewProps> = ({
     showToast(`E-mail de ${nome} copiado.`, 'success');
   };
 
+  const handleAbrirNovoColaborador = () => {
+    setColaboradorEmEdicao(null);
+    setModalColaboradorAberto(true);
+  };
+
+  const handleAbrirEditarColaborador = (membro: Corretor) => {
+    setColaboradorEmEdicao(membro);
+    setModalColaboradorAberto(true);
+  };
+
   const handleExcluir = (id: string, nome: string) => {
     setModalConfirmacao({
       aberto: true,
-      titulo: 'Excluir corretor',
-      mensagem: 'Deseja remover este corretor da equipe? Os contratos já vinculados permanecem no histórico.',
+      titulo: 'Excluir colaborador',
+      mensagem: 'Deseja remover este colaborador da equipe? Contratos já vinculados permanecem no histórico.',
       nomeItem: nome,
-      confirmText: 'Excluir corretor',
+      confirmText: 'Excluir colaborador',
       onConfirmar: () => {
         onDeleteCorretor(id);
-        showToast(`Corretor ${nome} removido da equipe.`, 'info');
+        showToast(`${nome} removido(a) da equipe.`, 'info');
       }
     });
   };
@@ -243,7 +287,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             Administração da equipe
           </h1>
           <p className="text-sm text-[#525866] dark:text-slate-400 mt-1">
-            Gestão de corretores credenciados, cargos operacionais e dados da imobiliária.
+            Gestão de colaboradores, cargos por área e dados da imobiliária.
           </p>
         </div>
 
@@ -251,11 +295,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
           {subAba === 'corretores' && (
             <button
               type="button"
-              onClick={() => setModalNovoCorretorAberto(true)}
+              onClick={handleAbrirNovoColaborador}
               className="px-4 py-2.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Novo corretor</span>
+              <span>Novo colaborador</span>
             </button>
           )}
 
@@ -313,28 +357,30 @@ export const AdminView: React.FC<AdminViewProps> = ({
             Equipe cadastrada
           </span>
           <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-            <span className="font-display text-2xl font-bold text-[#141619] dark:text-white">{totalCorretores}</span>
-            <span className="text-xs text-[#525866] dark:text-slate-400">corretores</span>
+            <span className="font-display text-2xl font-bold text-[#141619] dark:text-white">{totalEquipe}</span>
+            <span className="text-xs text-[#525866] dark:text-slate-400">
+              {totalEquipe === 1 ? 'membro' : 'membros'}
+            </span>
           </div>
         </div>
 
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] p-4 rounded-xl">
           <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">
-            Corretores ativos
+            Colaboradores ativos
           </span>
           <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-            <span className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">{corretoresAtivos}</span>
+            <span className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">{membrosAtivos}</span>
             <span className="text-xs text-[#525866] dark:text-slate-400">em operação</span>
           </div>
         </div>
 
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] p-4 rounded-xl">
           <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">
-            E-mails cadastrados
+            E-mails informados
           </span>
           <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-            <span className="font-display text-2xl font-bold text-[#141619] dark:text-white">{totalComEmail}/{totalCorretores}</span>
-            <span className="text-xs text-[#525866] dark:text-slate-400">em conformidade</span>
+            <span className="font-display text-2xl font-bold text-[#141619] dark:text-white">{totalComEmail}/{totalEquipe}</span>
+            <span className="text-xs text-[#525866] dark:text-slate-400">opcionais</span>
           </div>
         </div>
 
@@ -363,7 +409,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Equipe de corretores</span>
+          <span>Equipe</span>
           <span className="text-xs px-2 py-0.5 rounded bg-[#EFECE6] dark:bg-[#1C212B] text-[#141619] dark:text-slate-300 font-semibold tabular-nums">
             {corretores.length}
           </span>
@@ -403,257 +449,387 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </button>
       </div>
 
-      {/* Sub-aba: Equipe de Corretores */}
+      {/* Sub-aba: Equipe (Corretores, Financeiro, Operacional, Geral) */}
       {subAba === 'corretores' && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#151921] p-3.5 rounded-xl border border-[#E2DFD7] dark:border-[#252B37]">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-[#525866] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                aria-label="Buscar corretor"
-                placeholder="Buscar por nome, CRECI ou e-mail..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                className="w-full text-sm pl-10 pr-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white outline-none focus:border-[#B91C1C] transition-colors"
-              />
+          <div className="bg-white dark:bg-[#151921] p-3.5 rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:w-80">
+                <Search className="w-4 h-4 text-[#525866] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  aria-label="Buscar colaborador"
+                  placeholder="Buscar por nome, cargo, CRECI ou e-mail..."
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  className="w-full text-sm pl-10 pr-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white outline-none focus:border-[#B91C1C] transition-colors"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setFiltroStatus('todos')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                    filtroStatus === 'todos'
+                      ? 'bg-[#141619] dark:bg-white text-white dark:text-[#141619] border-transparent'
+                      : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
+                  }`}
+                >
+                  Todos ({totalEquipe})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFiltroStatus('ativo')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                    filtroStatus === 'ativo'
+                      ? 'bg-emerald-700 text-white border-transparent'
+                      : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-emerald-800 dark:text-emerald-400 border-[#E2DFD7] dark:border-[#252B37]'
+                  }`}
+                >
+                  Ativos ({membrosAtivos})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFiltroStatus('inativo')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                    filtroStatus === 'inativo'
+                      ? 'bg-[#525866] text-white border-transparent'
+                      : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
+                  }`}
+                >
+                  Inativos ({membrosInativos})
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setFiltroStatus('todos')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
-                  filtroStatus === 'todos'
-                    ? 'bg-[#141619] dark:bg-white text-white dark:text-[#141619] border-transparent'
-                    : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
-                }`}
-              >
-                Todos ({totalCorretores})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFiltroStatus('ativo')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
-                  filtroStatus === 'ativo'
-                    ? 'bg-emerald-700 text-white border-transparent'
-                    : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-emerald-800 dark:text-emerald-400 border-[#E2DFD7] dark:border-[#252B37]'
-                }`}
-              >
-                Ativos ({corretoresAtivos})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFiltroStatus('inativo')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
-                  filtroStatus === 'inativo'
-                    ? 'bg-[#525866] text-white border-transparent'
-                    : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
-                }`}
-              >
-                Inativos ({corretoresInativos})
-              </button>
+            {/* Filtro por perfil da função */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E2DFD7] dark:border-[#252B37]">
+              <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 mr-1">
+                Área / Perfil:
+              </span>
+              {([
+                { id: 'todos', label: 'Todos perfis' },
+                { id: 'corretor', label: 'Corretores / Comercial' },
+                { id: 'financeiro', label: 'Financeiro' },
+                { id: 'operacional', label: 'Operacional / Adm' },
+                { id: 'geral', label: 'Geral' }
+              ] as const).map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setFiltroPerfil(item.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    filtroPerfil === item.id
+                      ? 'bg-[#B91C1C] text-white'
+                      : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white border border-[#E2DFD7] dark:border-[#252B37]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Grid de Corretores */}
+          {/* Grid de Colaboradores */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {corretoresFiltrados.map(corretor => (
-              <article
-                key={corretor.id}
-                className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-5 flex flex-col justify-between space-y-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-lg bg-[#141619] dark:bg-[#1C212B] text-white font-display font-bold text-sm flex items-center justify-center border border-[#252B37]">
-                        {corretor.nome.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                      </div>
-                      <div>
-                        <h3 className="font-display font-bold text-base text-[#141619] dark:text-white leading-tight">
-                          {corretor.nome}
-                        </h3>
-                        <span className="inline-block mt-1 text-xs font-semibold text-[#B91C1C] dark:text-red-300 bg-red-50 dark:bg-red-950/50 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/60 tabular-nums">
-                          CRECI {corretor.creci}
-                        </span>
-                      </div>
-                    </div>
+            {membrosFiltrados.map(membro => {
+              const perfilMembro = obterPerfilDoMembro(membro, cargos);
+              const perfilMeta = PERFIL_CARGO_META[perfilMembro];
+              const obsTexto = membro.informacoesAdicionais || membro.bio;
 
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus(corretor)}
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
-                        corretor.status === 'ativo'
-                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                          : 'bg-[#EFECE6] text-[#525866] dark:bg-[#1C212B] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
-                      }`}
-                      title="Alternar status do corretor"
-                    >
-                      {corretor.status === 'ativo' ? 'Ativo' : 'Inativo'}
-                    </button>
-                  </div>
-
-                  <p className="text-sm font-medium text-[#525866] dark:text-slate-300 mt-3">
-                    {corretor.cargo}
-                  </p>
-
-                  {/* Contatos */}
-                  <div className="mt-3 space-y-2 p-3 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] text-xs">
-                    <div className="flex items-center justify-between gap-2 text-[#141619] dark:text-slate-300">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <Mail className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400 shrink-0" />
-                        <span className="truncate font-medium" title={corretor.email}>
-                          {corretor.email}
-                        </span>
+              return (
+                <article
+                  key={membro.id}
+                  className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-5 flex flex-col justify-between space-y-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-lg bg-[#141619] dark:bg-[#1C212B] text-white font-display font-bold text-sm flex items-center justify-center border border-[#252B37] shrink-0">
+                          {membro.nome.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-base text-[#141619] dark:text-white leading-tight truncate">
+                            {membro.nome}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${perfilMeta.badgeClass}`}>
+                              {perfilMeta.label}
+                            </span>
+                            {membro.creci && (
+                              <span className="text-[11px] font-semibold text-[#B91C1C] dark:text-red-300 bg-red-50 dark:bg-red-950/50 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/60 tabular-nums">
+                                CRECI {membro.creci}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
+
                       <button
                         type="button"
-                        onClick={() => handleCopiarEmail(corretor.email, corretor.nome)}
-                        className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1 rounded transition-colors cursor-pointer shrink-0"
-                        title="Copiar e-mail"
-                        aria-label={`Copiar e-mail de ${corretor.nome}`}
+                        onClick={() => handleToggleStatus(membro)}
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-md border transition-colors cursor-pointer shrink-0 ${
+                          membro.status === 'ativo'
+                            ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                            : 'bg-[#EFECE6] text-[#525866] dark:bg-[#1C212B] dark:text-slate-400 border-[#E2DFD7] dark:border-[#252B37]'
+                        }`}
+                        title="Alternar status do colaborador"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        {membro.status === 'ativo' ? 'Ativo' : 'Inativo'}
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[#141619] dark:text-slate-300">
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                        <span className="font-medium tabular-nums">{corretor.telefone}</span>
-                      </div>
-                      <a
-                        href={`https://wa.me/55${corretor.telefone.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
-                      >
-                        <span>WhatsApp</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
+                    <p className="text-sm font-medium text-[#525866] dark:text-slate-300 mt-3">
+                      {membro.cargo}
+                    </p>
 
-                  {/* Comissão */}
-                  <div className="mt-3 flex items-center justify-between p-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-xs">
-                    <span className="font-semibold text-[#525866] dark:text-slate-400 flex items-center gap-1.5">
-                      <Percent className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
-                      Comissão
-                    </span>
-                    {corretor.comissaoADefinir || !corretor.comissaoPadrao ? (
-                      <span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
-                        A definir
-                      </span>
+                    {/* Contatos (exibidos quando preenchidos) */}
+                    {(membro.email || membro.telefone) ? (
+                      <div className="mt-3 space-y-2 p-3 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] text-xs">
+                        {membro.email && (
+                          <div className="flex items-center justify-between gap-2 text-[#141619] dark:text-slate-300">
+                            <div className="flex items-center gap-2 overflow-hidden">
+                              <Mail className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400 shrink-0" />
+                              <span className="truncate font-medium" title={membro.email}>
+                                {membro.email}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopiarEmail(membro.email!, membro.nome)}
+                              className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1 rounded transition-colors cursor-pointer shrink-0"
+                              title="Copiar e-mail"
+                              aria-label={`Copiar e-mail de ${membro.nome}`}
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        {membro.telefone && (
+                          <div className="flex items-center justify-between gap-2 text-[#141619] dark:text-slate-300">
+                            <div className="flex items-center gap-2">
+                              <Phone className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                              <span className="font-medium tabular-nums">{membro.telefone}</span>
+                            </div>
+                            <a
+                              href={`https://wa.me/55${membro.telefone.replace(/\D/g, '')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                            >
+                              <span>WhatsApp</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 tabular-nums">
-                        {corretor.comissaoPadrao}% da locação
-                      </span>
+                      <div className="mt-3 p-2.5 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-dashed border-[#E2DFD7] dark:border-[#252B37] text-xs text-[#525866] dark:text-slate-500">
+                        Sem e-mail ou telefone informado — clique em Editar para completar.
+                      </div>
+                    )}
+
+                    {/* Bloco Específico por Perfil */}
+                    {perfilMembro === 'corretor' && (
+                      <div className="mt-3 flex items-center justify-between p-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-xs">
+                        <span className="font-semibold text-[#525866] dark:text-slate-400 flex items-center gap-1.5">
+                          <Percent className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400" />
+                          Comissão
+                        </span>
+                        {membro.comissaoADefinir || !membro.comissaoPadrao ? (
+                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70">
+                            A definir
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 tabular-nums">
+                            {membro.comissaoPadrao}% da locação
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {perfilMembro === 'financeiro' && (membro.areaAtuacao || membro.chavePix) && (
+                      <div className="mt-3 p-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-xs space-y-1">
+                        {membro.areaAtuacao && (
+                          <p className="flex items-center gap-1.5 text-[#141619] dark:text-slate-300">
+                            <Wallet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                            <span className="truncate">{membro.areaAtuacao}</span>
+                          </p>
+                        )}
+                        {membro.chavePix && (
+                          <p className="text-[#525866] dark:text-slate-400 truncate">
+                            PIX: <span className="font-medium text-[#141619] dark:text-slate-300">{membro.chavePix}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {perfilMembro === 'operacional' && (membro.areaAtuacao || membro.turnoHorario) && (
+                      <div className="mt-3 p-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-xs space-y-1">
+                        {membro.areaAtuacao && (
+                          <p className="flex items-center gap-1.5 text-[#141619] dark:text-slate-300">
+                            <Briefcase className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+                            <span className="truncate">{membro.areaAtuacao}</span>
+                          </p>
+                        )}
+                        {membro.turnoHorario && (
+                          <p className="text-[#525866] dark:text-slate-400 truncate">
+                            Horário: <span className="font-medium text-[#141619] dark:text-slate-300">{membro.turnoHorario}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {obsTexto && (
+                      <div className="mt-2.5 p-2.5 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] text-xs">
+                        <span className="font-semibold text-[#525866] dark:text-slate-400 block mb-0.5">
+                          Observações
+                        </span>
+                        <p className="text-[#141619] dark:text-slate-300 leading-relaxed line-clamp-2">
+                          {obsTexto}
+                        </p>
+                      </div>
                     )}
                   </div>
 
-                  {(corretor.bio || corretor.informacoesAdicionais) && (
-                    <div className="mt-2.5 p-2.5 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] text-xs">
-                      <span className="font-semibold text-[#525866] dark:text-slate-400 block mb-0.5">
-                        Observações
-                      </span>
-                      <p className="text-[#141619] dark:text-slate-300 leading-relaxed">
-                        {corretor.bio || corretor.informacoesAdicionais}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  {/* Rodapé com Ações de Editar e Excluir */}
+                  <div className="pt-3 border-t border-[#E2DFD7] dark:border-[#252B37] flex items-center justify-between text-xs">
+                    <span className="text-[#525866] dark:text-slate-400 font-medium tabular-nums">
+                      {perfilMembro === 'corretor'
+                        ? `${membro.totalContratos || 0} contratos vinculados`
+                        : `Admissão: ${membro.dataAdmissao || membro.dataCadastro}`}
+                    </span>
 
-                <div className="pt-3 border-t border-[#E2DFD7] dark:border-[#252B37] flex items-center justify-between text-xs">
-                  <span className="text-[#525866] dark:text-slate-400 font-medium tabular-nums">
-                    {corretor.totalContratos || 0} contratos vinculados
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleExcluir(corretor.id, corretor.nome)}
-                    className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
-                    title="Excluir corretor"
-                    aria-label={`Excluir corretor ${corretor.nome}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleAbrirEditarColaborador(membro)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#141619] dark:text-slate-200 hover:bg-[#EFECE6] dark:hover:bg-[#1C212B] flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Editar colaborador"
+                        aria-label={`Editar colaborador ${membro.nome}`}
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-[#525866] dark:text-slate-400" />
+                        <span>Editar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleExcluir(membro.id, membro.nome)}
+                        className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        title="Excluir colaborador"
+                        aria-label={`Excluir colaborador ${membro.nome}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
-          {corretoresFiltrados.length === 0 && (
+          {membrosFiltrados.length === 0 && (
             <div className="p-10 text-center bg-white dark:bg-[#151921] rounded-xl border border-[#E2DFD7] dark:border-[#252B37]">
               <Users className="w-10 h-10 text-[#525866]/50 dark:text-slate-600 mx-auto mb-2" />
               <p className="font-display text-base font-bold text-[#141619] dark:text-slate-200">
-                Nenhum corretor encontrado
+                Nenhum colaborador encontrado
               </p>
               <p className="text-sm text-[#525866] dark:text-slate-400 mt-1">
-                Altere os termos da busca ou clique em "Novo corretor" acima.
+                Altere os filtros acima ou clique em "Novo colaborador" para cadastrar.
               </p>
             </div>
           )}
         </div>
       )}
 
-      {/* Sub-aba: Cargos e Funções (Grid limpo; cadastro via modal no botão contextual superior) */}
+      {/* Sub-aba: Cargos e Funções */}
       {subAba === 'cargos' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cargos.map((cargoNome) => {
-            const corretoresComEsseCargo = corretores.filter(c => c.cargo === cargoNome);
-            const totalVinculados = corretoresComEsseCargo.length;
+          {cargos.map((cargoObj) => {
+            const membrosComEsseCargo = corretores.filter(c => c.cargo === cargoObj.nome);
+            const totalVinculados = membrosComEsseCargo.length;
+            const perfilMeta = PERFIL_CARGO_META[cargoObj.perfil];
 
             return (
               <div
-                key={cargoNome}
+                key={cargoObj.nome}
                 className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-5 flex flex-col justify-between space-y-3"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-950/50 text-[#B91C1C] dark:text-red-400 border border-red-200 dark:border-red-900/60 flex items-center justify-center shrink-0">
                         <Award className="w-4 h-4" />
                       </div>
-                      <div>
-                        <h3 className="font-display font-bold text-base text-[#141619] dark:text-white leading-snug">
-                          {cargoNome}
+                      <div className="min-w-0">
+                        <h3 className="font-display font-bold text-base text-[#141619] dark:text-white leading-snug truncate">
+                          {cargoObj.nome}
                         </h3>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded inline-block mt-1 tabular-nums ${
-                          totalVinculados > 0
-                            ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                            : 'bg-[#EFECE6] text-[#525866] dark:bg-[#1C212B] dark:text-slate-400'
-                        }`}>
-                          {totalVinculados === 0
-                            ? 'Sem corretores vinculados'
-                            : `${totalVinculados} ${totalVinculados === 1 ? 'corretor' : 'corretores'}`}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${perfilMeta.badgeClass}`}>
+                            {perfilMeta.label}
+                          </span>
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded tabular-nums ${
+                            totalVinculados > 0
+                              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                              : 'bg-[#EFECE6] text-[#525866] dark:bg-[#1C212B] dark:text-slate-400'
+                          }`}>
+                            {totalVinculados === 0
+                              ? 'Sem colaboradores'
+                              : `${totalVinculados} ${totalVinculados === 1 ? 'colaborador' : 'colaboradores'}`}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     {cargos.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => handleRemoverCargo(cargoNome)}
-                        title={`Remover cargo "${cargoNome}"`}
-                        aria-label={`Remover cargo ${cargoNome}`}
-                        className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        onClick={() => handleRemoverCargo(cargoObj.nome)}
+                        title={`Remover cargo "${cargoObj.nome}"`}
+                        aria-label={`Remover cargo ${cargoObj.nome}`}
+                        className="text-[#525866] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
 
+                  {/* Seletor rápido de perfil do cargo */}
+                  <div className="pt-2 border-t border-[#E2DFD7] dark:border-[#252B37] flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#525866] dark:text-slate-400">
+                      Perfil do formulário:
+                    </span>
+                    <select
+                      value={cargoObj.perfil}
+                      aria-label={`Perfil do cargo ${cargoObj.nome}`}
+                      onChange={(e) => handleAlterarPerfilCargo(cargoObj.nome, e.target.value as PerfilCargo)}
+                      className="text-xs px-2 py-1 rounded-md bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none focus:border-[#B91C1C] cursor-pointer"
+                    >
+                      <option value="corretor">Corretor / Comercial</option>
+                      <option value="financeiro">Financeiro</option>
+                      <option value="operacional">Operacional / Adm</option>
+                      <option value="geral">Geral / Outros</option>
+                    </select>
+                  </div>
+
                   {totalVinculados > 0 && (
-                    <div className="pt-3 border-t border-[#E2DFD7] dark:border-[#252B37]">
+                    <div className="pt-2 border-t border-[#E2DFD7] dark:border-[#252B37]">
                       <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block mb-1.5">
                         Profissionais vinculados
                       </span>
                       <div className="flex flex-wrap gap-1.5">
-                        {corretoresComEsseCargo.map(c => (
+                        {membrosComEsseCargo.map(c => (
                           <span
                             key={c.id}
                             className="text-xs px-2 py-0.5 rounded bg-[#F7F6F2] dark:bg-[#0D1014] text-[#141619] dark:text-slate-300 border border-[#E2DFD7] dark:border-[#252B37] font-medium"
                           >
-                            {c.nome} <span className="text-[#525866] dark:text-slate-400 tabular-nums">({c.creci})</span>
+                            {c.nome}
+                            {c.creci && (
+                              <span className="text-[#525866] dark:text-slate-400 tabular-nums ml-1">({c.creci})</span>
+                            )}
                           </span>
                         ))}
                       </div>
@@ -666,7 +842,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
-      {/* Sub-aba: Dados da Imobiliária (Visualização + Edição via botão contextual superior) */}
+      {/* Sub-aba: Dados da Imobiliária */}
       {subAba === 'empresa' && (
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-6">
           {!editandoEmpresa ? (
@@ -703,10 +879,30 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
 
                 <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] space-y-1.5">
-                  <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">Sede operacional</span>
-                  <p className="font-semibold text-[#141619] dark:text-white flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0" />
+                  <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">Site oficial</span>
+                  <p className="font-semibold text-[#141619] dark:text-white flex items-center gap-2 text-xs sm:text-sm min-w-0">
+                    <Globe className="w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0" />
+                    {dadosEmpresa.site ? (
+                      <a
+                        href={dadosEmpresa.site.startsWith('http') ? dadosEmpresa.site : `https://${dadosEmpresa.site}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:underline truncate text-[#B91C1C] dark:text-red-400"
+                      >
+                        {dadosEmpresa.site}
+                      </a>
+                    ) : (
+                      <span className="text-[#525866] dark:text-slate-500 font-normal">Não informado</span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">Endereço & Sede operacional</span>
+                  <p className="font-semibold text-[#141619] dark:text-white flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0 mt-0.5" />
                     <span>
+                      {dadosEmpresa.endereco ? `${dadosEmpresa.endereco} • ` : ''}
                       {dadosEmpresa.cidade}
                       {dadosEmpresa.observacaoSede ? ` — ${dadosEmpresa.observacaoSede}` : ''}
                     </span>
@@ -766,28 +962,70 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
-                    E-mail institucional *
+                  <label className="flex items-center justify-between text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                    <span>E-mail institucional *</span>
+                    {checarEmail(formEmpresa.email) !== 'vazio' && (
+                      <span className={`text-xs font-semibold ${checarEmail(formEmpresa.email) === 'valido' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                        {checarEmail(formEmpresa.email) === 'valido' ? 'OK' : 'E-mail inválido'}
+                      </span>
+                    )}
                   </label>
                   <input
                     type="email"
                     required
                     value={formEmpresa.email}
                     onChange={(e) => setFormEmpresa({ ...formEmpresa, email: e.target.value })}
+                    className={`w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none ${
+                      checarEmail(formEmpresa.email) === 'invalido' ? 'border-amber-500' : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="flex items-center justify-between text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                    <span>Plantão e WhatsApp *</span>
+                    {checarTelefone(formEmpresa.telefone) !== 'vazio' && (
+                      <span className={`text-xs font-semibold ${checarTelefone(formEmpresa.telefone) === 'valido' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                        {checarTelefone(formEmpresa.telefone) === 'valido' ? 'OK' : 'Incompleto'}
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={15}
+                    required
+                    value={formEmpresa.telefone}
+                    onChange={(e) => setFormEmpresa({ ...formEmpresa, telefone: maskTelefone(e.target.value) })}
+                    className={`w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border text-[#141619] dark:text-white tabular-nums focus:border-[#B91C1C] outline-none ${
+                      checarTelefone(formEmpresa.telefone) === 'invalido' ? 'border-amber-500' : 'border-[#E2DFD7] dark:border-[#252B37]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                    Site da imobiliária
+                  </label>
+                  <input
+                    type="text"
+                    value={formEmpresa.site || ''}
+                    onChange={(e) => setFormEmpresa({ ...formEmpresa, site: e.target.value })}
+                    placeholder="https://imobiliariajeronimo.com.br"
                     className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
-                    Plantão e WhatsApp *
+                    Endereço completo
                   </label>
                   <input
                     type="text"
-                    required
-                    value={formEmpresa.telefone}
-                    onChange={(e) => setFormEmpresa({ ...formEmpresa, telefone: e.target.value })}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums focus:border-[#B91C1C] outline-none"
+                    value={formEmpresa.endereco || ''}
+                    onChange={(e) => setFormEmpresa({ ...formEmpresa, endereco: e.target.value })}
+                    placeholder="Ex.: Rua Coronel José Pereira, 120 — Centro"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
                   />
                 </div>
 
@@ -821,17 +1059,21 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
-      {/* Modal de Cadastro de Novo Corretor */}
-      {modalNovoCorretorAberto && (
+      {/* Modal de Cadastro / Edição de Colaborador */}
+      {modalColaboradorAberto && (
         <NovoCorretorModal
-          onClose={() => setModalNovoCorretorAberto(false)}
+          onClose={() => {
+            setModalColaboradorAberto(false);
+            setColaboradorEmEdicao(null);
+          }}
           onAddCorretor={onAddCorretor}
-          cargosCadastrados={cargos}
-          onCadastrarNovoCargo={(novoC) => {
-            if (!cargos.includes(novoC)) {
-              const novos = [...cargos, novoC];
-              setCargos(novos);
-              localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(novos));
+          onUpdateCorretor={onUpdateCorretor}
+          colaboradorParaEditar={colaboradorEmEdicao}
+          cargosDetalhados={cargos}
+          onCadastrarNovoCargo={(novoCargoObj) => {
+            if (!cargos.some(c => c.nome.toLowerCase() === novoCargoObj.nome.toLowerCase())) {
+              const novos = [...cargos, novoCargoObj];
+              salvarCargos(novos);
             }
           }}
         />
@@ -860,7 +1102,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     Cadastrar cargo
                   </h2>
                   <p className="text-xs sm:text-sm text-[#525866] dark:text-slate-400">
-                    Fica disponível para todos os corretores e contratos.
+                    Define quais campos aparecem ao cadastrar membros.
                   </p>
                 </div>
               </div>
@@ -891,31 +1133,51 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   type="text"
                   autoFocus
                   required
-                  placeholder="Ex.: Gerente de Locação, Perito Avaliador..."
+                  placeholder="Ex.: Auxiliar Financeiro, Vistoriador, Corretor..."
                   value={novoCargoInput}
-                  onChange={(e) => setNovoCargoInput(e.target.value)}
+                  onChange={(e) => {
+                    setNovoCargoInput(e.target.value);
+                    setNovoCargoPerfil(inferirPerfilCargo(e.target.value));
+                  }}
                   className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white outline-none focus:border-[#B91C1C] transition-colors"
                 />
               </div>
 
-              {SUGESTOES_CARGOS.some(s => !cargos.some(c => c.toLowerCase() === s.toLowerCase())) && (
+              <div>
+                <label htmlFor="novo-cargo-perfil" className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                  Perfil do formulário
+                </label>
+                <select
+                  id="novo-cargo-perfil"
+                  value={novoCargoPerfil}
+                  onChange={(e) => setNovoCargoPerfil(e.target.value as PerfilCargo)}
+                  className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none focus:border-[#B91C1C]"
+                >
+                  <option value="corretor">Corretor / Comercial (CRECI opcional + comissão + contratos)</option>
+                  <option value="financeiro">Financeiro (atuação financeira + PIX)</option>
+                  <option value="operacional">Operacional / Adm (setor + horário)</option>
+                  <option value="geral">Geral / Outros (somente cadastro padrão)</option>
+                </select>
+              </div>
+
+              {SUGESTOES_CARGOS.some(s => !cargos.some(c => c.nome.toLowerCase() === s.nome.toLowerCase())) && (
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">
                     Sugestões rápidas
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGESTOES_CARGOS.map((sugestao) => {
-                      const jaExiste = cargos.some(c => c.toLowerCase() === sugestao.toLowerCase());
+                      const jaExiste = cargos.some(c => c.nome.toLowerCase() === sugestao.nome.toLowerCase());
                       if (jaExiste) return null;
                       return (
                         <button
-                          key={sugestao}
+                          key={sugestao.nome}
                           type="button"
                           onClick={() => handleCadastrarCargo(sugestao)}
                           className="text-xs px-2.5 py-1.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] hover:bg-red-50 dark:hover:bg-red-950/40 text-[#141619] dark:text-slate-300 hover:text-[#B91C1C] dark:hover:text-red-300 border border-[#E2DFD7] dark:border-[#252B37] hover:border-red-200 dark:hover:border-red-900/60 transition-colors cursor-pointer flex items-center gap-1 font-medium"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>{sugestao}</span>
+                          <span>{sugestao.nome}</span>
                         </button>
                       );
                     })}

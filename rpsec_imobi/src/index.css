@@ -88,7 +88,7 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 180ms ease-out both;
+  animation: fadeIn 180ms ease-out;
 }
 
 .animate-scale-up {
