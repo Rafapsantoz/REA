@@ -84,7 +84,10 @@ export function gerarMensagemWhatsAppInteressado(
   if (!somenteFaltando || !c.comprovacaoRenda) {
     docsRenda.push(
       '. HOLERITE ATUAL - (3 últimos)',
-      '. CARTEIRA DE TRABALHO - página foto, identificação e todos os contratos (ou IRPF completo)'
+      '. CARTEIRA DE TRABALHO - pagina foto, identificação, e todos os contratos de trabalho, PIS.',
+      '. EXTRATO DO FGTS - se for utilizar',
+      '. DECLARAÇÃO DO IMPOSTO DE RENDA - IRPF recibo de entrega e todas as páginas enviadas a Receita.',
+      'Obs: No Caso de renda informal, apresentar os 6 últimos extratos de conta corrente'
     );
   }
 
@@ -244,38 +247,98 @@ export function gerarMensagemWhatsAppProprietario(
 }
 
 export function gerarMensagemWhatsAppFiador(contrato: ContratoLocacaoCompleto): string {
+  const det = contrato.checklistAbertura.garantidoresDetalhes?.fiador;
+  const conj = det?.conjuge;
   return [
     `DADOS DO FIADOR — CONTRATO Nº ${contrato.numeroOrdem}`,
     '',
+    'Para trabalhar com fiador, precisarei das seguintes informações:',
+    '',
     'PREENCHA TODOS CAMPOS POR GENTILEZA',
     '',
-    'NOME DO FIADOR:',
-    'PROFISSÃO:',
-    'ESTADO CIVIL:',
-    'RENDA ESTIMADA:',
-    'CPF:',
-    'RG:',
-    'END PARA CORRESPONDENCIA:',
-    'BAIRRO:',
-    'CIDADE:',
-    'CEP:',
-    'TELEFONE:',
-    'E-MAIL:',
+    `NOME DO FIADOR: ${det?.quem || ''}`.trimEnd(),
+    `PROFISSÃO: ${det?.profissao || ''}`.trimEnd(),
+    `ESTADO CIVIL: ${det?.estadoCivil || ''}`.trimEnd(),
+    `RENDA ESTIMADA: ${det?.rendaEstimada ? String(det.rendaEstimada) : ''}`.trimEnd(),
+    `CPF: ${det?.cpf || ''}`.trimEnd(),
+    `RG: ${det?.rg || ''}`.trimEnd(),
+    `END FIXO: ${det?.endereco || ''}`.trimEnd(),
+    `BAIRRO: ${det?.bairro || ''}`.trimEnd(),
+    `CIDADE: ${det?.cidade || ''}`.trimEnd(),
+    `CEP: ${det?.cep || ''}`.trimEnd(),
+    `TELEFONE: ${det?.telefone || ''}`.trimEnd(),
+    `E-MAIL: ${det?.email || ''}`.trimEnd(),
     '',
     'Obs: se for casado preciso dos dados do cônjuge',
-    'DADOS CÔNJUGE',
-    'NOME:',
-    'PROFISSÃO:',
-    'CPF:',
-    'RG:',
-    'TELEFONE:',
-    'E-MAIL:',
     '',
-    'CÓPIAS DOS DOCUMENTOS DO FIADOR:',
+    'DADOS DO CÔNJUGE',
+    `NOME: ${conj?.nome || ''}`.trimEnd(),
+    `PROFISSÃO: ${conj?.profissao || ''}`.trimEnd(),
+    `RENDA ESTIMADA: ${conj?.rendaEstimada ? String(conj.rendaEstimada) : ''}`.trimEnd(),
+    `CPF: ${conj?.cpf || ''}`.trimEnd(),
+    `RG: ${conj?.rg || ''}`.trimEnd(),
+    `END: ${conj?.mesmoEnderecoTitular ? 'MESMO' : conj?.endereco || ''}`.trimEnd(),
+    `BAIRRO: ${conj?.mesmoEnderecoTitular ? 'MESMO' : conj?.bairro || ''}`.trimEnd(),
+    `CIDADE: ${conj?.mesmoEnderecoTitular ? 'MESMO' : conj?.cidade || ''}`.trimEnd(),
+    `CEP: ${conj?.mesmoEnderecoTitular ? 'MESMO' : conj?.cep || ''}`.trimEnd(),
+    `TELEFONE: ${conj?.telefone || ''}`.trimEnd(),
+    `E-MAIL: ${conj?.email || ''}`.trimEnd(),
+    '',
+    'CÓPIAS DOS DOCUMENTOS:',
     '. RG/CPF ou CNH',
     '. COMP. DE END. ATUALIZADO',
-    '. COMPROVANTE DE RENDA (3 últimos holerites / IRPF)',
-    '. MATRÍCULA ATUALIZADA DE IMÓVEL QUITADO EM NOME DO FIADOR'
+    '',
+    '-> Comprovante de Estado Civil:',
+    '. CERTIDÃO DE NASCIMENTO - se solteiro',
+    '. CERTIDÃO DE CASAMENTO - se casado',
+    '. CERTIDÃO DE CASAMENTO COM AVERBAÇÃO DE DIVORCIO - se divorciado',
+    '. CERTIDÃO DE CASAMENTO E AVERBAÇÃO DE ÓBITO - se viúvo',
+    '',
+    '-> Comprovações de Renda:',
+    '. HOLERITE ATUAL - (3 últimos)',
+    '. I.R.P.F de ambos se for casado',
+    '',
+    '-> IMÓVEL COMO GARANTIA:',
+    `. Endereço do imóvel dado como garantia: ${det?.imovelGarantiaEndereco || ''}`.trimEnd(),
+    `. Matricula atualizada do imóvel: ${det?.matriculaOuReferencia || ''}`.trimEnd(),
+    '',
+    'CERTIFIQUE-SE DE TER PREENCHIDO TODOS OS CAMPOS POR GENTILEZA'
+  ].join('\n');
+}
+
+export function gerarMensagemWhatsAppTestemunhas(contrato: ContratoLocacaoCompleto): string {
+  const t1 = contrato.testemunhas[0];
+  const t2 = contrato.testemunhas[1];
+  return [
+    `DADOS DAS TESTEMUNHAS — CONTRATO Nº ${contrato.numeroOrdem}`,
+    '',
+    `Nome primeira testemunha: ${t1?.nome || ''}`.trimEnd(),
+    `CPF: ${t1?.cpf || ''}`.trimEnd(),
+    `E-MAIL: ${t1?.email || ''}`.trimEnd(),
+    '',
+    `Nome segunda testemunha: ${t2?.nome || ''}`.trimEnd(),
+    `CPF: ${t2?.cpf || ''}`.trimEnd(),
+    `E-MAIL: ${t2?.email || ''}`.trimEnd(),
+    '',
+    'COPIAS DOS DOCUMENTOS:',
+    '. RG/CPF ou CNH',
+    '. COMP. DE END. ATUALIZADO',
+    '',
+    '-> COMPROVANTE DE ESTADO CIVIL:',
+    '. CERTIDÃO DE NASCIMENTO - se solteiro',
+    '. CERTIDÃO DE CASAMENTO - se casado',
+    '. CERTIDÃO DE CASAMENTO COM AVERBAÇÃO DE DIVORCIO - se divorciado',
+    '. CERTIDÃO DE CASAMENTO E AVERBAÇÃO DE ÓBITO - se viúvo',
+    '',
+    '-> COMPROVAÇÕES DE RENDA:',
+    '. HOLERITE ATUAL - (3 últimos)',
+    '. CARTEIRA DE TRABALHO - pagina foto, identificação, e todos os contratos de trabalho, PIS.',
+    '. EXTRATO DO FGTS - se for utilizar',
+    '. DECLARAÇÃO DO IMPOSTO DE RENDA - IRPF recibo de entrega e todas as páginas enviadas a Receita.',
+    '',
+    'Obs: No Caso de renda informal, apresentar os 6 últimos extratos de conta corrente.',
+    '',
+    'CERTIFIQUE-SE DE TER PREENCHIDO TODOS OS CAMPOS POR GENTILEZA'
   ].join('\n');
 }
 
@@ -309,6 +372,8 @@ export interface ResultadoParseWhatsApp {
     ie?: string;
     im?: string;
     site?: string;
+    imovelGarantiaEndereco?: string;
+    matriculaImovelGarantia?: string;
   };
   conjuge?: {
     nome?: string;
@@ -415,6 +480,12 @@ export function parsearRespostaWhatsApp(texto: string): ResultadoParseWhatsApp {
       camposPreenchidos++;
     } else if (chave === 'RG') {
       destino.rg = maskRg(valor);
+      camposPreenchidos++;
+    } else if (chave.includes('ENDERECO DO IMOVEL DADO COMO GARANTIA')) {
+      titular.imovelGarantiaEndereco = valor;
+      camposPreenchidos++;
+    } else if (chave.includes('MATRICULA ATUALIZADA DO IMOVEL') || chave === 'MATRICULA') {
+      titular.matriculaImovelGarantia = valor;
       camposPreenchidos++;
     } else if (chave.startsWith('END')) {
       if (emConjuge) {

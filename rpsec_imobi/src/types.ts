@@ -82,10 +82,25 @@ export interface VisitaLead {
 export type StatusContrato = 'pendente' | 'ativo' | 'encerrado';
 export type ProcessoContrato = 'abertura' | 'encerramento';
 
+export type TipoComprovacaoRenda =
+  | 'holerite'
+  | 'ctps'
+  | 'irpf'
+  | 'fgts'
+  | 'renda_informal';
+
 export interface Testemunha {
   nome: string;
   cpf: string;
   email: string;
+  estadoCivil?: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
+  docRgCpfCnh?: boolean;
+  comprovanteEndereco?: boolean;
+  certidaoEstadoCivil?: boolean;
+  comprovacaoRendaTipo?: TipoComprovacaoRenda;
+  comprovacaoRendaConferida?: boolean;
+  extratoFgts?: boolean;
+  extratosInformais?: boolean;
 }
 
 export interface Morador {
@@ -126,8 +141,25 @@ export type TipoGarantiaPermitida = 'caucao' | 'capitalizacao' | 'seguro_fianca'
 export interface GarantidorDetalhe {
   quem: string;
   valor?: number;
+  profissao?: string;
+  estadoCivil?: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
+  rendaEstimada?: number;
   cpf?: string;
+  rg?: string;
+  endereco?: string;
+  bairro?: string;
+  cidade?: string;
+  cep?: string;
   telefone?: string;
+  email?: string;
+  possuiConjuge?: boolean;
+  conjuge?: ConjugeDados;
+  docRgCpfCnh?: boolean;
+  comprovanteEndereco?: boolean;
+  certidaoEstadoCivil?: boolean;
+  comprovacaoRendaHolerite?: boolean;
+  comprovacaoRendaIrpfAmbos?: boolean;
+  imovelGarantiaEndereco?: string;
   matriculaOuReferencia?: string;
   conferido: boolean;
   obs: string;
@@ -147,8 +179,10 @@ export interface ChecklistAbertura {
   comprovanteEndereco: boolean;
   
   // Bloco 2: Renda & Crédito
-  comprovacaoRendaTipo: 'holerite' | 'ctps' | 'irpf';
-  comprovacaoRenda: boolean; // 3 holerites, CTPS ou IRPF completo
+  comprovacaoRendaTipo: TipoComprovacaoRenda;
+  comprovacaoRenda: boolean; // 3 holerites, CTPS + PIS, IRPF, FGTS ou 6 extratos c/c
+  comprovacaoRendaExtratoFgts?: boolean;
+  comprovacaoRendaInformalExtratos?: boolean;
   analiseCreditoStatus: 'aprovado' | 'ressalvas' | 'reprovado' | 'em_analise';
   analiseCreditoScore: number;
 

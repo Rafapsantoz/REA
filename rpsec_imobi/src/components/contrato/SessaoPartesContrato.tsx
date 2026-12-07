@@ -334,6 +334,55 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         };
       }
       atualizarLocador(patchLocador);
+    } else if (painelWpp.alvo === 'fiador') {
+      const t = parsed.titular;
+      const ecNorm = (t.estadoCivil || '').toLowerCase();
+      const ecVal: 'solteiro' | 'casado' | 'divorciado' | 'viuvo' | undefined = ecNorm.includes('casad')
+        ? 'casado'
+        : ecNorm.includes('divor')
+          ? 'divorciado'
+          : ecNorm.includes('viuv') || ecNorm.includes('viúv')
+            ? 'viuvo'
+            : ecNorm.includes('solteir')
+              ? 'solteiro'
+              : undefined;
+      const atualFiador = contrato.checklistAbertura.garantidoresDetalhes?.fiador || {
+        quem: '',
+        conferido: Boolean(contrato.checklistAbertura.analiseGarantidor),
+        obs: ''
+      };
+      const proximoFiador = {
+        ...atualFiador,
+        ...(t.nome ? { quem: t.nome } : {}),
+        ...(t.profissao ? { profissao: t.profissao } : {}),
+        ...(ecVal ? { estadoCivil: ecVal } : {}),
+        ...(t.rendaEstimada !== undefined ? { rendaEstimada: t.rendaEstimada } : {}),
+        ...(t.cpf ? { cpf: t.cpf } : {}),
+        ...(t.rg ? { rg: t.rg } : {}),
+        ...(t.enderecoCorrespondencia ? { endereco: t.enderecoCorrespondencia } : {}),
+        ...(t.bairro ? { bairro: t.bairro } : {}),
+        ...(t.cidade ? { cidade: t.cidade } : {}),
+        ...(t.cep ? { cep: t.cep } : {}),
+        ...(t.telefone ? { telefone: t.telefone } : {}),
+        ...(t.email ? { email: t.email } : {}),
+        ...(t.imovelGarantiaEndereco ? { imovelGarantiaEndereco: t.imovelGarantiaEndereco } : {}),
+        ...(t.matriculaImovelGarantia ? { matriculaOuReferencia: t.matriculaImovelGarantia } : {}),
+        ...(parsed.conjuge
+          ? {
+              possuiConjuge: true,
+              conjuge: {
+                ...(atualFiador.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: true }),
+                ...parsed.conjuge
+              }
+            }
+          : {})
+      };
+      atualizarChecklist({
+        garantidoresDetalhes: {
+          ...(contrato.checklistAbertura.garantidoresDetalhes || {}),
+          fiador: proximoFiador
+        }
+      });
     }
 
     showToast(`${parsed.camposPreenchidos} campo(s) preenchido(s) automaticamente.`, 'success');
@@ -749,21 +798,41 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
               1º Locatário (Titular Principal)
             </span>
-            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-950 p-0.5 border border-slate-200 dark:border-slate-800">
-              {(['fisica', 'juridica'] as TipoPessoa[]).map((tp) => (
-                <button
-                  key={tp}
-                  type="button"
-                  onClick={() => atualizarLocatario({ tipoPessoa: tp })}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                    (contrato.locatario.tipoPessoa || 'fisica') === tp
-                      ? 'bg-rose-600 text-white'
-                      : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {tp === 'fisica' ? 'Pessoa Física' : 'Pessoa Jurídica (Empresa)'}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {(contrato.locatario.tipoPessoa || 'fisica') === 'fisica' && (
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(contrato.locatario.conjuge)}
+                    onChange={(e) =>
+                      atualizarLocatario({
+                        conjuge: e.target.checked
+                          ? contrato.locatario.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: true }
+                          : undefined
+                      })
+                    }
+                    className="rounded text-indigo-600 w-3.5 h-3.5"
+                  />
+                  <Heart className={`w-3.5 h-3.5 ${contrato.locatario.conjuge ? 'text-rose-500 fill-rose-500' : 'text-slate-400'}`} />
+                  <span>Possui Cônjuge</span>
+                </label>
+              )}
+              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-950 p-0.5 border border-slate-200 dark:border-slate-800">
+                {(['fisica', 'juridica'] as TipoPessoa[]).map((tp) => (
+                  <button
+                    key={tp}
+                    type="button"
+                    onClick={() => atualizarLocatario({ tipoPessoa: tp })}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                      (contrato.locatario.tipoPessoa || 'fisica') === tp
+                        ? 'bg-rose-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {tp === 'fisica' ? 'Pessoa Física' : 'Pessoa Jurídica (Empresa)'}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1149,11 +1218,13 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
                   Comprovação de Renda
                 </span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {([
                     { id: 'holerite', label: '3 Holerites' },
-                    { id: 'ctps', label: 'Carteira Trabalho' },
-                    { id: 'irpf', label: 'IRPF' }
+                    { id: 'ctps', label: 'CTPS + PIS' },
+                    { id: 'irpf', label: 'IRPF' },
+                    { id: 'fgts', label: 'Extrato FGTS' },
+                    { id: 'renda_informal', label: 'Renda Informal (6 ext.)' }
                   ] as const).map((op) => (
                     <button
                       key={op.id}
@@ -1178,11 +1249,34 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   className="rounded text-rose-600 w-4 h-4"
                 />
                 <span className="text-slate-700 dark:text-slate-300">
-                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'holerite' && '3 Últimos Holerites conferidos'}
-                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'ctps' && 'CTPS (pág. foto, identificação e todos os contratos)'}
-                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'irpf' && 'Declaração IRPF com recibo conferida'}
+                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'holerite' && '3 últimos holerites conferidos'}
+                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'ctps' && 'CTPS (foto, identificação, todos contratos e PIS) conferida'}
+                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'irpf' && 'IRPF (recibo de entrega e todas páginas) conferido'}
+                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'fgts' && 'Extrato do FGTS conferido'}
+                  {contrato.checklistAbertura.comprovacaoRendaTipo === 'renda_informal' && 'Renda informal: 6 últimos extratos de conta corrente conferidos'}
                 </span>
               </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800 text-[11px]">
+                <label className="flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(contrato.checklistAbertura.comprovacaoRendaExtratoFgts)}
+                    onChange={(e) => atualizarChecklist({ comprovacaoRendaExtratoFgts: e.target.checked })}
+                    className="rounded text-rose-600 w-3.5 h-3.5"
+                  />
+                  <span>Extrato FGTS (se utilizar)</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(contrato.checklistAbertura.comprovacaoRendaInformalExtratos)}
+                    onChange={(e) => atualizarChecklist({ comprovacaoRendaInformalExtratos: e.target.checked })}
+                    className="rounded text-rose-600 w-3.5 h-3.5"
+                  />
+                  <span>6 últimos extratos c/c (renda informal)</span>
+                </label>
+              </div>
             </div>
 
             {/* Análise de Crédito em sequência */}
@@ -1263,16 +1357,28 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
 
             {((contrato.checklistAbertura.tiposGarantidor && contrato.checklistAbertura.tiposGarantidor.includes('fiador')) ||
               contrato.checklistAbertura.tipoGarantidor === 'fiador') && (
-              <button
-                type="button"
-                onClick={() =>
-                  setPainelWpp({ alvo: 'fiador', modo: 'enviar', somenteFaltando: false, textoColado: '' })
-                }
-                className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>WhatsApp Fiador (3º)</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPainelWpp({ alvo: 'fiador', modo: 'enviar', somenteFaltando: false, textoColado: '' })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>WhatsApp Fiador (3º)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPainelWpp({ alvo: 'fiador', modo: 'colar', somenteFaltando: false, textoColado: '' })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Colar Fiador</span>
+                </button>
+              </>
             )}
           </div>
         </div>
