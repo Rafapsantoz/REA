@@ -543,13 +543,27 @@ export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
 ];
 
 // -------------------------------------------------------------
-// FUNÇÃO DE CÁLCULO E VALIDAÇÃO DA ABERTURA (25 ETAPAS)
+// FUNÇÃO DE CÁLCULO E VALIDAÇÃO DA ABERTURA (18 ETAPAS)
 // -------------------------------------------------------------
+function isUtilidadeProcuracaoPronta(u: ContratoLocacaoCompleto['checklistAbertura']['transferenciaAgua']) {
+  const elaborada = u.elaboracaoProcuracao ?? u.procuracaoPreenchida;
+  const assinada =
+    (u.assinaturaOutorgante !== undefined || u.assinaturaOutorgado !== undefined)
+      ? Boolean(u.assinaturaOutorgante && u.assinaturaOutorgado)
+      : u.procuracaoAssinada;
+  return Boolean(elaborada && assinada);
+}
+
+function isUtilidadeFinalizada(u: ContratoLocacaoCompleto['checklistAbertura']['transferenciaAgua']) {
+  if (u.status !== undefined) return u.status === 'finalizado';
+  return Boolean(u.concluido);
+}
+
 export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   const c = contrato.checklistAbertura;
   const pendencias: string[] = [];
   let concluidos = 0;
-  const total = 25;
+  const total = 18;
 
   // 1. Doc Locador
   if (c.docLocador) concluidos++; else pendencias.push("Doc. do Locador/Proprietário");
@@ -563,44 +577,69 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   if (c.comprovacaoRenda) concluidos++; else pendencias.push("Comprovação de Renda (3 Holerites, CTPS ou IRPF)");
   // 6. Análise de Crédito
   if (c.analiseCreditoStatus === 'aprovado' || c.analiseCreditoStatus === 'ressalvas') concluidos++; else pendencias.push("Análise de Crédito Aprovada");
-  // 7. Docs dos Moradores
-  if (c.docMoradores) concluidos++; else pendencias.push("Relação & Docs de Todos os Moradores");
-  // 8. Testemunhas
-  if (c.testemunhasCompletas && contrato.testemunhas.length >= 2) concluidos++; else pendencias.push("Dados das 2 Testemunhas (Nome, CPF, E-mail)");
-  // 9. Tipo de Garantidor
-  if (c.tipoGarantidor) concluidos++; else pendencias.push("Definição do Tipo de Garantidor");
-  // 10. Obs & Análise do Garantidor
-  if (c.analiseGarantidor) concluidos++; else pendencias.push("Análise & Aprovação do Garantidor");
-  // 11. Pagamento Boleto Garantia / Caução
-  if (c.pagamentoBoletoGarantia) concluidos++; else pendencias.push("Pagamento do Boleto de Caução / Garantia");
-  // 12. Seguro Incêndio Cotação
-  if (c.seguroIncendioCotado) concluidos++; else pendencias.push("Cotação de Seguro Incêndio");
-  // 13. Seguro Incêndio Apólice Emitida
-  if (c.seguroIncendioApolice) concluidos++; else pendencias.push("Apólice de Seguro Incêndio Emitida");
-  // 14. Nota Promissória Preenchida
-  if (c.notaPromissoriaPreenchida) concluidos++; else pendencias.push("Preenchimento da Nota Promissória");
-  // 15. Nota Promissória Assinada
-  if (c.notaPromissoriaAssinada) concluidos++; else pendencias.push("Assinatura da Nota Promissória pelo Inquilino");
-  // 16. Transferência Água - Procuração Assinada
-  if (c.transferenciaAgua.procuracaoAssinada) concluidos++; else pendencias.push("Procuração Água (Sabesp/SAE) Assinada");
-  // 17. Transferência Água - Concluída
-  if (c.transferenciaAgua.concluido) concluidos++; else pendencias.push("Transferência de Titularidade de Água Concluída");
-  // 18. Transferência Luz - Procuração Assinada
-  if (c.transferenciaLuz.procuracaoAssinada) concluidos++; else pendencias.push("Procuração Luz (CPFL) Assinada");
-  // 19. Transferência Luz - Concluída
-  if (c.transferenciaLuz.concluido) concluidos++; else pendencias.push("Transferência de Titularidade de Luz (CPFL) Concluída");
-  // 20. Elaboração Contrato Locação
-  if (c.elaboracaoContratoLocacao) concluidos++; else pendencias.push("Elaboração da Minuta do Contrato de Locação");
-  // 21. Elaboração Contrato Prestação de Serviços
-  if (c.elaboracaoContratoPrestacao) concluidos++; else pendencias.push("Elaboração do Contrato de Prestação de Serviços");
-  // 22. Vistoria de Entrada - Laudo Assinado
-  if (c.vistoriaEntradaLaudoAssinado) concluidos++; else pendencias.push("Laudo de Vistoria de Entrada Assinado");
-  // 23. Vistoria de Entrada - Fotos Anexadas
-  if (c.vistoriaEntradaFotosAnexadas) concluidos++; else pendencias.push("Fotos da Vistoria de Entrada Anexadas");
-  // 24. Assinaturas dos Contratos
-  if (c.assinaturaContratoLocacao && c.assinaturaContratoPrestacao) concluidos++; else pendencias.push("Assinatura dos Contratos (Locação e Prestação)");
-  // 25. Lançado no Programa
-  if (c.lancadoNoPrograma) concluidos++; else pendencias.push("Lançamento no Sistema Financeiro/Cobrança");
+
+  // 7. Informação do Garantidor (tipos selecionados & conferência individual)
+  const tiposAtivos = c.tiposGarantidor && c.tiposGarantidor.length > 0
+    ? c.tiposGarantidor
+    : (c.tipoGarantidor ? [c.tipoGarantidor] : []);
+  const garantiasOk = tiposAtivos.length > 0 && tiposAtivos.every((tipo) => {
+    const det = c.garantidoresDetalhes?.[tipo];
+    return det ? det.conferido : c.analiseGarantidor;
+  });
+  if (garantiasOk) concluidos++; else pendencias.push("Informação e Conferência do(s) Garantidor(es)");
+
+  // 8–9. Água (Sabesp / SAE): Procuração/Assinaturas e Status Finalizado
+  if (isUtilidadeProcuracaoPronta(c.transferenciaAgua)) concluidos++; else pendencias.push("Água — Elaboração e assinaturas da procuração");
+  if (isUtilidadeFinalizada(c.transferenciaAgua)) concluidos++; else pendencias.push("Água — Status finalizado");
+
+  // 10–11. Luz (CPFL): Procuração/Assinaturas e Status Finalizado
+  if (isUtilidadeProcuracaoPronta(c.transferenciaLuz)) concluidos++; else pendencias.push("Luz — Elaboração e assinaturas da procuração");
+  if (isUtilidadeFinalizada(c.transferenciaLuz)) concluidos++; else pendencias.push("Luz — Status finalizado");
+
+  // 12–13. Laudo de Vistoria de Entrada
+  if (Boolean(c.vistoriaEntradaDataInicio?.trim()) && Boolean(c.vistoriaEntradaDataFim?.trim())) concluidos++;
+  else pendencias.push("Laudo de Vistoria — Início e final da vistoria");
+  if (c.vistoriaEntradaLaudoAssinado) concluidos++; else pendencias.push("Laudo de Vistoria de Entrada concluído");
+
+  // 14. Elaboração de Contrato — Informação das Testemunhas
+  if (c.testemunhasCompletas && contrato.testemunhas.length >= 2) concluidos++; else pendencias.push("Elaboração de Contrato — Informação das 2 testemunhas");
+
+  // 15. Elaboração de Contrato — Dados da Seguradora
+  if (c.seguroIncendioCotado && c.seguroIncendioApolice) concluidos++; else pendencias.push("Elaboração de Contrato — Dados da seguradora conferidos");
+
+  // 16. Elaboração de Contrato — Assinaturas (locador / locatário / fiador caso houver / testemunhas)
+  const temFiador = tiposAtivos.includes('fiador');
+  const assinaturasLocacaoIndividuais =
+    c.assinaturaContratoLocador !== undefined ||
+    c.assinaturaContratoLocatario !== undefined ||
+    c.assinaturaContratoFiador !== undefined ||
+    c.assinaturaContratoTestemunhas !== undefined;
+  const contratoLocacaoAssinado = assinaturasLocacaoIndividuais
+    ? Boolean(
+        c.assinaturaContratoLocador &&
+        c.assinaturaContratoLocatario &&
+        c.assinaturaContratoTestemunhas &&
+        (!temFiador || c.assinaturaContratoFiador)
+      )
+    : c.assinaturaContratoLocacao;
+  if (contratoLocacaoAssinado) concluidos++; else pendencias.push("Elaboração de Contrato — Assinaturas completas");
+
+  // 17. Elaboração de Contrato Prestador — Assinaturas (contratado / contratante / testemunhas)
+  const assinaturasPrestadorIndividuais =
+    c.assinaturaPrestadorContratado !== undefined ||
+    c.assinaturaPrestadorContratante !== undefined ||
+    c.assinaturaPrestadorTestemunhas !== undefined;
+  const contratoPrestadorAssinado = assinaturasPrestadorIndividuais
+    ? Boolean(
+        c.assinaturaPrestadorContratado &&
+        c.assinaturaPrestadorContratante &&
+        c.assinaturaPrestadorTestemunhas
+      )
+    : c.assinaturaContratoPrestacao;
+  if (contratoPrestadorAssinado) concluidos++; else pendencias.push("Contrato Prestador — Assinaturas completas");
+
+  // 18. Lançado no Programa
+  if (c.lancadoNoPrograma) concluidos++; else pendencias.push("Lançado no Programa");
 
   const porcentagem = Math.round((concluidos / total) * 100);
   const estaAptoParaAtivar = concluidos === total;

@@ -522,56 +522,88 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         testemunhasCompletas: false,
         tipoGarantidor: tiposGarantidor[0] || 'caucao',
         tiposGarantidor: tiposGarantidor,
-        obsGarantidor: `Garantia de 3 aluguéis (R$ ${(aluguelValor * 3).toLocaleString('pt-BR')},00)`,
+        garantidoresDetalhes: tiposGarantidor.reduce((acc, tipo) => {
+          acc[tipo] = {
+            quem: '',
+            valor: tipo === 'caucao' ? aluguelValor * 3 : 0,
+            cpf: '',
+            telefone: '',
+            matriculaOuReferencia: '',
+            conferido: false,
+            obs: ''
+          };
+          return acc;
+        }, {} as NonNullable<ContratoLocacaoCompleto['checklistAbertura']['garantidoresDetalhes']>),
+        obsGarantidor: '',
         analiseGarantidor: false,
         pagamentoBoletoGarantia: false,
+        seguradoraNome: '',
+        seguradoraApoliceNumero: '',
         seguroIncendioCotado: false,
         seguroIncendioApolice: false,
         seguroIncendioFormaPagamento: 'parcelado',
-        seguroIncendioValor: 320,
-        seguroIncendioParcelas: "4x de R$ 80,00",
-        seguroIncendioObs: "",
+        seguroIncendioValor: 0,
+        seguroIncendioParcelas: '',
+        seguroIncendioObs: '',
         notaPromissoriaPreenchida: false,
         notaPromissoriaAssinada: false,
         transferenciaAgua: {
           procuracaoPreenchida: false,
+          elaboracaoProcuracao: false,
           procuracaoAssinada: false,
+          assinaturaOutorgante: false,
+          assinaturaOutorgado: false,
           docFotoInquilino: false,
           docFotoCorretor: false,
           contratoAssinado: false,
           contaAntiga: false,
-          leituraMedidor: "",
+          leituraMedidor: '',
+          dataEncaminhamento: '',
+          status: 'pendente',
           docImovelIptuMatricula: false,
-          dataSolicitacao: "",
-          dataFechamento: "",
+          dataSolicitacao: '',
+          dataFechamento: '',
           concluido: false,
-          observacoes: ""
+          observacoes: ''
         },
         transferenciaLuz: {
           procuracaoPreenchida: false,
+          elaboracaoProcuracao: false,
           procuracaoAssinada: false,
+          assinaturaOutorgante: false,
+          assinaturaOutorgado: false,
           docFotoInquilino: false,
           docFotoCorretor: false,
           contratoAssinado: false,
           contaAntiga: false,
-          leituraMedidor: "",
+          leituraMedidor: '',
+          dataEncaminhamento: '',
+          status: 'pendente',
           docImovelIptuMatricula: false,
-          dataSolicitacao: "",
-          dataFechamento: "",
+          dataSolicitacao: '',
+          dataFechamento: '',
           concluido: false,
-          observacoes: ""
+          observacoes: ''
         },
         elaboracaoContratoLocacao: false,
         elaboracaoContratoPrestacao: false,
-        vistoriaEntradaDataInicio: "",
-        vistoriaEntradaDataFim: "",
+        vistoriaEntradaDataInicio: '',
+        vistoriaEntradaDataFim: '',
         vistoriaEntradaLaudoAssinado: false,
         vistoriaEntradaFotosAnexadas: false,
-        vistoriaEntradaObs: "",
+        vistoriaEntradaObs: '',
         assinaturaContratoLocacao: false,
+        assinaturaContratoLocador: false,
+        assinaturaContratoLocatario: false,
+        assinaturaContratoFiador: false,
+        assinaturaContratoTestemunhas: false,
         assinaturaContratoPrestacao: false,
+        assinaturaPrestadorContratado: false,
+        assinaturaPrestadorContratante: false,
+        assinaturaPrestadorTestemunhas: false,
+        obsContratoPrestador: '',
         lancadoNoPrograma: false,
-        obsGerais: ""
+        obsGerais: ''
       },
       checklistEncerramento: {
         comunicacaoDataSolicitada: "",
@@ -640,7 +672,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 Iniciar contrato de locação
               </h2>
               <p className="text-xs sm:text-sm text-[#525866] dark:text-slate-400">
-                O contrato inicia em abertura até que os 25 itens obrigatórios sejam concluídos.
+                O contrato inicia em abertura até que todos os itens obrigatórios do checklist sejam concluídos.
               </p>
             </div>
           </div>

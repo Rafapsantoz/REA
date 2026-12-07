@@ -48,6 +48,7 @@ import { useToast } from '../Toast';
 interface SessaoPartesContratoProps {
   contrato: ContratoLocacaoCompleto;
   onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+  extraLocatarioSlot?: React.ReactNode;
 }
 
 const VALIDACAO_INPUT_CLASS = (status: 'vazio' | 'valido' | 'invalido') =>
@@ -76,7 +77,8 @@ const BadgeChecagem: React.FC<{ tipo: 'telefone' | 'email'; valor?: string }> = 
 
 export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
   contrato,
-  onChangeContrato
+  onChangeContrato,
+  extraLocatarioSlot
 }) => {
   const { showToast } = useToast();
 
@@ -1215,6 +1217,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               </div>
             </div>
           </div>
+
+          {extraLocatarioSlot}
         </div>
       </div>
 
@@ -1257,7 +1261,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               <span>Colar resposta</span>
             </button>
 
-            {contrato.checklistAbertura.tipoGarantidor === 'fiador' && (
+            {((contrato.checklistAbertura.tiposGarantidor && contrato.checklistAbertura.tiposGarantidor.includes('fiador')) ||
+              contrato.checklistAbertura.tipoGarantidor === 'fiador') && (
               <button
                 type="button"
                 onClick={() =>

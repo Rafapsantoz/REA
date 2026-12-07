@@ -3,29 +3,19 @@ import {
   X, 
   CheckCircle2, 
   AlertTriangle, 
-  Clock, 
   FileText, 
   Users, 
   Droplet, 
   Zap, 
-  Shield, 
   DollarSign, 
   Camera, 
   Key, 
-  Home, 
-  Send, 
   Save, 
-  ChevronRight, 
+  Shield,
   Plus, 
   Trash2, 
   UploadCloud, 
-  Download, 
-  Eye, 
-  Flame, 
-  CheckSquare, 
-  Square,
-  Lock,
-  ArrowRight
+  Lock
 } from 'lucide-react';
 import { ContratoLocacaoCompleto, Morador, AnexoArquivo, Corretor } from '../types';
 import { calcularProgressoAbertura, calcularProgressoEncerramento } from '../mockContratos';
@@ -34,6 +24,7 @@ import { maskCpf, maskRg, maskTelefone, maskData, checarEmail, checarTelefone } 
 import { obterComissoesContrato } from '../utils/comissoes';
 import { SessaoPartesContrato } from './contrato/SessaoPartesContrato';
 import { SessaoImovelCalculo } from './contrato/SessaoImovelCalculo';
+import { SessaoChecklistOperacional } from './contrato/SessaoChecklistOperacional';
 import { useToast } from './Toast';
 
 interface ContratoChecklistModalProps {
@@ -410,7 +401,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                     ? 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer'
                     : 'bg-[#EFECE6] dark:bg-[#1C212B] text-[#525866] dark:text-slate-500 cursor-not-allowed opacity-75'
                 }`}
-                title={!progressoAbertura.estaAptoParaAtivar ? "Complete os 25 itens da abertura para liberar a ativação" : "Liberar ativação e entrega de chaves"}
+                title={!progressoAbertura.estaAptoParaAtivar ? `Complete os ${progressoAbertura.total} itens da abertura para liberar a ativação` : "Liberar ativação e entrega de chaves"}
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{progressoAbertura.estaAptoParaAtivar ? "Ativar contrato e liberar chaves" : `Faltam ${progressoAbertura.total - progressoAbertura.concluidos} itens para ativar`}</span>
@@ -471,7 +462,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
             }`}
           >
             <FileText className="w-4 h-4" />
-            <span>Abertura (25 etapas)</span>
+            <span>Abertura ({progressoAbertura.total} etapas)</span>
             <span className="text-xs px-2 py-0.5 rounded bg-[#EFECE6] dark:bg-[#1C212B] text-[#141619] dark:text-slate-300 font-semibold tabular-nums">
               {progressoAbertura.concluidos}/{progressoAbertura.total}
             </span>
@@ -518,7 +509,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
 
           {/* ========================================================= */}
-          {/* ABA 1: PROCESSO DE ABERTURA (25 ETAPAS MAPEADAS)          */}
+          {/* ABA 1: PROCESSO DE ABERTURA (18 ETAPAS MAPEADAS)          */}
           {/* ========================================================= */}
           {activeTab === 'abertura' && (
             <div className="space-y-6">
@@ -609,6 +600,169 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
               <SessaoPartesContrato
                 contrato={contrato}
                 onChangeContrato={setContrato}
+                extraLocatarioSlot={
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                          Moradores adicionais no imóvel ({contrato.moradores.length})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setMostrarAddMorador(!mostrarAddMorador)}
+                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Adicionar Morador</span>
+                      </button>
+                    </div>
+
+                    {mostrarAddMorador && (
+                      <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-rose-200 dark:border-rose-900/50 space-y-2.5 animate-fade-in">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Nome do Morador *"
+                            value={novoMoradorNome}
+                            onChange={(e) => setNovoMoradorNome(e.target.value)}
+                            className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                          />
+                          <select
+                            value={novoMoradorVinculo}
+                            onChange={(e) => setNovoMoradorVinculo(e.target.value)}
+                            className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                          >
+                            <option value="Filho(a)">Filho(a)</option>
+                            <option value="Cônjuge">Cônjuge</option>
+                            <option value="Mãe/Pai">Mãe / Pai</option>
+                            <option value="Parente">Outro Parente</option>
+                            <option value="Outro">Outro</option>
+                          </select>
+                          <div>
+                            <input
+                              type="tel"
+                              maxLength={15}
+                              placeholder="Contato / Telefone"
+                              value={novoMoradorTelefone}
+                              onChange={(e) => setNovoMoradorTelefone(maskTelefone(e.target.value))}
+                              className={`w-full text-xs p-2 rounded bg-white dark:bg-slate-900 border tabular-nums ${
+                                checarTelefone(novoMoradorTelefone) === 'invalido'
+                                  ? 'border-rose-400 dark:border-rose-700'
+                                  : checarTelefone(novoMoradorTelefone) === 'valido'
+                                    ? 'border-emerald-400 dark:border-emerald-700'
+                                    : 'border-slate-200 dark:border-slate-700'
+                              }`}
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={14}
+                            placeholder="CPF"
+                            value={novoMoradorCpf}
+                            onChange={(e) => setNovoMoradorCpf(maskCpf(e.target.value))}
+                            className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums self-start"
+                          />
+                          <input
+                            type="text"
+                            maxLength={12}
+                            placeholder="RG"
+                            value={novoMoradorRg}
+                            onChange={(e) => setNovoMoradorRg(maskRg(e.target.value))}
+                            className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums self-start"
+                          />
+                          <div>
+                            <input
+                              type="email"
+                              placeholder="Endereço de E-mail"
+                              value={novoMoradorEmail}
+                              onChange={(e) => setNovoMoradorEmail(e.target.value)}
+                              className={`w-full text-xs p-2 rounded bg-white dark:bg-slate-900 border ${
+                                checarEmail(novoMoradorEmail) === 'invalido'
+                                  ? 'border-rose-400 dark:border-rose-700'
+                                  : checarEmail(novoMoradorEmail) === 'valido'
+                                    ? 'border-emerald-400 dark:border-emerald-700'
+                                    : 'border-slate-200 dark:border-slate-700'
+                              }`}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={novoMoradorDocEntregue}
+                              onChange={(e) => setNovoMoradorDocEntregue(e.target.checked)}
+                              className="rounded text-emerald-600 w-4 h-4"
+                            />
+                            <span>Documento (RG/CPF ou CNH) entregue</span>
+                          </label>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setMostrarAddMorador(false)}
+                              className="px-2 py-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleAdicionarMorador}
+                              className="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-semibold cursor-pointer"
+                            >
+                              Salvar Morador
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {contrato.moradores.length > 0 && (
+                      <div className="space-y-1.5">
+                        {contrato.moradores.map((m) => (
+                          <div
+                            key={m.id}
+                            className="p-2 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${m.documentosAnexados ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                              <span className="text-xs font-bold text-slate-900 dark:text-white">{m.nome}</span>
+                              <span className="text-[11px] text-slate-500">
+                                ({m.vinculo}) • CPF: {m.cpf} • RG: {m.rg}
+                                {m.telefone ? ` • Tel: ${m.telefone}` : ''}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <label className={`text-[11px] font-semibold px-2 py-0.5 rounded border flex items-center gap-1 cursor-pointer ${
+                                m.documentosAnexados
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                              }`}>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(m.documentosAnexados)}
+                                  onChange={() => handleToggleDocMorador(m.id)}
+                                  className="rounded text-emerald-600 w-3.5 h-3.5"
+                                />
+                                <span>{m.documentosAnexados ? 'Doc. OK' : 'Doc. pendente'}</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoverMorador(m.id)}
+                                className="p-1 text-slate-400 hover:text-red-500 rounded cursor-pointer"
+                                title="Remover morador"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                }
               />
 
               {/* SESSÃO 3: IMÓVEL, FOTO DO IMÓVEL & CÁLCULO COMPOSTO DO ALUGUEL */}
@@ -617,753 +771,11 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                 onChangeContrato={setContrato}
               />
 
-              {/* CARD 1: TESTEMUNHAS OBRIGATÓRIAS (2) */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-rose-600 dark:text-rose-400" />
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                      Testemunhas Obrigatórias do Contrato (2)
-                    </h3>
-                  </div>
-                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={contrato.checklistAbertura.testemunhasCompletas}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, testemunhasCompletas: e.target.checked }
-                      })}
-                      className="rounded text-rose-600 focus:ring-rose-500 w-4 h-4"
-                    />
-                    <span className="text-slate-700 dark:text-slate-300">Testemunhas Conferidas</span>
-                  </label>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[0, 1].map((idx) => {
-                    const test = contrato.testemunhas[idx];
-                    const emailStatus = checarEmail(test?.email || '');
-                    return (
-                      <div key={idx} className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                        <span className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider block">
-                          {idx + 1}ª Testemunha
-                        </span>
-                        <input
-                          type="text"
-                          placeholder={`Nome Completo da ${idx + 1}ª Testemunha`}
-                          value={test?.nome || ''}
-                          onChange={(e) => {
-                            const t = [...contrato.testemunhas];
-                            t[idx] = { ...t[idx], nome: e.target.value };
-                            setContrato({ ...contrato, testemunhas: t });
-                          }}
-                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            maxLength={14}
-                            placeholder="CPF da Testemunha"
-                            value={test?.cpf || ''}
-                            onChange={(e) => {
-                              const t = [...contrato.testemunhas];
-                              t[idx] = { ...t[idx], cpf: maskCpf(e.target.value) };
-                              setContrato({ ...contrato, testemunhas: t });
-                            }}
-                            className="text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
-                          />
-                          <div>
-                            <input
-                              type="email"
-                              placeholder="E-mail da Testemunha"
-                              value={test?.email || ''}
-                              onChange={(e) => {
-                                const t = [...contrato.testemunhas];
-                                t[idx] = { ...t[idx], email: e.target.value };
-                                setContrato({ ...contrato, testemunhas: t });
-                              }}
-                              className={`w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border text-slate-900 dark:text-white ${
-                                emailStatus === 'invalido'
-                                  ? 'border-rose-400 dark:border-rose-700'
-                                  : emailStatus === 'valido'
-                                    ? 'border-emerald-400 dark:border-emerald-700'
-                                    : 'border-slate-200 dark:border-slate-700'
-                              }`}
-                            />
-                            {emailStatus !== 'vazio' && (
-                              <span className={`block text-[10px] mt-0.5 font-semibold ${emailStatus === 'valido' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                                {emailStatus === 'valido' ? 'E-mail válido' : 'E-mail inválido'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* CARD 4: TODOS OS MORADORES QUE RESIDIRÃO NO IMÓVEL (COM CONTATO & CHECKLIST DE DOCUMENTO) */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-rose-600 dark:text-rose-400" />
-                    <div>
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        4. Relação de Todos os Moradores, Contato & Documentos
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Quem vai residir no imóvel, contato e conferência individual de documento (RG/CPF ou CNH).
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMostrarAddMorador(!mostrarAddMorador)}
-                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Adicionar Morador</span>
-                  </button>
-                </div>
-
-                {/* Formulário rápido de adicionar morador */}
-                {mostrarAddMorador && (
-                  <div className="p-3 mb-3 bg-white dark:bg-slate-900 rounded-xl border border-rose-200 dark:border-rose-900/50 space-y-2.5 animate-fade-in">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        type="text"
-                        placeholder="Nome do Morador *"
-                        value={novoMoradorNome}
-                        onChange={(e) => setNovoMoradorNome(e.target.value)}
-                        className="text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                      />
-                      <select
-                        value={novoMoradorVinculo}
-                        onChange={(e) => setNovoMoradorVinculo(e.target.value)}
-                        className="text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                      >
-                        <option value="Filho(a)">Filho(a)</option>
-                        <option value="Cônjuge">Cônjuge</option>
-                        <option value="Mãe/Pai">Mãe / Pai</option>
-                        <option value="Parente">Outro Parente</option>
-                        <option value="Outro">Outro</option>
-                      </select>
-                      <div>
-                        <input
-                          type="tel"
-                          maxLength={15}
-                          placeholder="Contato / Telefone"
-                          value={novoMoradorTelefone}
-                          onChange={(e) => setNovoMoradorTelefone(maskTelefone(e.target.value))}
-                          className={`w-full text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border tabular-nums ${
-                            checarTelefone(novoMoradorTelefone) === 'invalido'
-                              ? 'border-rose-400 dark:border-rose-700'
-                              : checarTelefone(novoMoradorTelefone) === 'valido'
-                                ? 'border-emerald-400 dark:border-emerald-700'
-                                : 'border-slate-200 dark:border-slate-700'
-                          }`}
-                        />
-                        {checarTelefone(novoMoradorTelefone) !== 'vazio' && (
-                          <span className={`block text-[10px] mt-0.5 font-semibold ${checarTelefone(novoMoradorTelefone) === 'valido' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                            {checarTelefone(novoMoradorTelefone) === 'valido' ? 'Telefone OK' : 'Incompleto'}
-                          </span>
-                        )}
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={14}
-                        placeholder="CPF"
-                        value={novoMoradorCpf}
-                        onChange={(e) => setNovoMoradorCpf(maskCpf(e.target.value))}
-                        className="text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums self-start"
-                      />
-                      <input
-                        type="text"
-                        maxLength={12}
-                        placeholder="RG"
-                        value={novoMoradorRg}
-                        onChange={(e) => setNovoMoradorRg(maskRg(e.target.value))}
-                        className="text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums self-start"
-                      />
-                      <div>
-                        <input
-                          type="email"
-                          placeholder="Endereço de E-mail"
-                          value={novoMoradorEmail}
-                          onChange={(e) => setNovoMoradorEmail(e.target.value)}
-                          className={`w-full text-xs p-2 rounded bg-slate-50 dark:bg-slate-950 border ${
-                            checarEmail(novoMoradorEmail) === 'invalido'
-                              ? 'border-rose-400 dark:border-rose-700'
-                              : checarEmail(novoMoradorEmail) === 'valido'
-                                ? 'border-emerald-400 dark:border-emerald-700'
-                                : 'border-slate-200 dark:border-slate-700'
-                          }`}
-                        />
-                        {checarEmail(novoMoradorEmail) !== 'vazio' && (
-                          <span className={`block text-[10px] mt-0.5 font-semibold ${checarEmail(novoMoradorEmail) === 'valido' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                            {checarEmail(novoMoradorEmail) === 'valido' ? 'E-mail OK' : 'E-mail inválido'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={novoMoradorDocEntregue}
-                          onChange={(e) => setNovoMoradorDocEntregue(e.target.checked)}
-                          className="rounded text-emerald-600 w-4 h-4"
-                        />
-                        <span>Documento (RG/CPF ou CNH) entregue</span>
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setMostrarAddMorador(false)}
-                          className="px-2 py-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleAdicionarMorador}
-                          className="px-3 py-1 bg-emerald-600 text-white rounded text-xs font-semibold cursor-pointer"
-                        >
-                          Salvar Morador
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Lista de moradores cadastrados */}
-                <div className="space-y-2">
-                  {contrato.moradores.length === 0 ? (
-                    <p className="text-xs text-slate-400 italic">Nenhum morador adicional cadastrado além do inquilino principal.</p>
-                  ) : (
-                    contrato.moradores.map((m) => (
-                      <div key={m.id} className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-2 h-2 rounded-full ${m.documentosAnexados ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
-                          <div>
-                            <span className="text-xs font-bold text-slate-900 dark:text-white">{m.nome}</span>
-                            <span className="text-[11px] text-slate-500 ml-2">
-                              ({m.vinculo}) • CPF: {m.cpf} • RG: {m.rg}
-                              {m.telefone ? ` • Tel: ${m.telefone}` : ''}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <label className={`text-[11px] font-semibold px-2 py-0.5 rounded border flex items-center gap-1.5 cursor-pointer ${
-                            m.documentosAnexados
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          }`}>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(m.documentosAnexados)}
-                              onChange={() => handleToggleDocMorador(m.id)}
-                              className="rounded text-emerald-600 w-3.5 h-3.5"
-                            />
-                            <span>{m.documentosAnexados ? 'Doc. OK' : 'Doc. pendente'}</span>
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoverMorador(m.id)}
-                            className="p-1 text-slate-400 hover:text-red-500 rounded cursor-pointer"
-                            title="Remover morador"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* CARD 5: SUB-CHECKLIST SABESP (ÁGUA) & CPFL (LUZ) */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Droplet className="w-5 h-5 text-sky-500" />
-                    <Zap className="w-5 h-5 text-amber-500" />
-                    <div>
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        5. Transferência de Titularidade: Água (Sabesp) & Luz (CPFL)
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Protocolo de concessionárias para evitar débitos residuais em nome do proprietário.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  
-                  {/* Sabesp / Água */}
-                  <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-xs font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
-                        <Droplet className="w-4 h-4" />
-                        ÁGUA & ESGOTO (SABESP / SAE)
-                      </span>
-                      <label className="flex items-center gap-1 text-xs font-bold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaAgua.concluido}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaAgua: {
-                                ...contrato.checklistAbertura.transferenciaAgua,
-                                concluido: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-sky-600 w-4 h-4"
-                        />
-                        <span className={contrato.checklistAbertura.transferenciaAgua.concluido ? 'text-emerald-500' : 'text-slate-500'}>
-                          {contrato.checklistAbertura.transferenciaAgua.concluido ? "Concluída" : "Pendente"}
-                        </span>
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaAgua.procuracaoAssinada}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaAgua: {
-                                ...contrato.checklistAbertura.transferenciaAgua,
-                                procuracaoAssinada: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-sky-600"
-                        />
-                        <span>Procuração Assinada</span>
-                      </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaAgua.contaAntiga}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaAgua: {
-                                ...contrato.checklistAbertura.transferenciaAgua,
-                                contaAntiga: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-sky-600"
-                        />
-                        <span>Conta Antiga Anexada</span>
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                      <div>
-                        <span className="text-[10px] text-slate-500 block">Leitura do Hidrômetro:</span>
-                        <input
-                          type="text"
-                          value={contrato.checklistAbertura.transferenciaAgua.leituraMedidor}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaAgua: {
-                                ...contrato.checklistAbertura.transferenciaAgua,
-                                leituraMedidor: e.target.value
-                              }
-                            }
-                          })}
-                          className="w-full p-1.5 text-xs rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-500 block">Data Solicitação:</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={10}
-                          placeholder="DD/MM/AAAA"
-                          value={contrato.checklistAbertura.transferenciaAgua.dataSolicitacao}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaAgua: {
-                                ...contrato.checklistAbertura.transferenciaAgua,
-                                dataSolicitacao: maskData(e.target.value)
-                              }
-                            }
-                          })}
-                          className="w-full p-1.5 text-xs rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* CPFL / Luz */}
-                  <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <Zap className="w-4 h-4" />
-                        ENERGIA ELÉTRICA (CPFL)
-                      </span>
-                      <label className="flex items-center gap-1 text-xs font-bold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaLuz.concluido}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaLuz: {
-                                ...contrato.checklistAbertura.transferenciaLuz,
-                                concluido: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-amber-600 w-4 h-4"
-                        />
-                        <span className={contrato.checklistAbertura.transferenciaLuz.concluido ? 'text-emerald-500' : 'text-amber-500'}>
-                          {contrato.checklistAbertura.transferenciaLuz.concluido ? "Concluída" : "Pendente"}
-                        </span>
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaLuz.procuracaoAssinada}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaLuz: {
-                                ...contrato.checklistAbertura.transferenciaLuz,
-                                procuracaoAssinada: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-amber-600"
-                        />
-                        <span>Procuração CPFL Assinada</span>
-                      </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.transferenciaLuz.contratoAssinado}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaLuz: {
-                                ...contrato.checklistAbertura.transferenciaLuz,
-                                contratoAssinado: e.target.checked
-                              }
-                            }
-                          })}
-                          className="rounded text-amber-600"
-                        />
-                        <span>Contrato Assinado Entregue</span>
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                      <div>
-                        <span className="text-[10px] text-slate-500 block">Leitura Relógio Luz:</span>
-                        <input
-                          type="text"
-                          value={contrato.checklistAbertura.transferenciaLuz.leituraMedidor}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaLuz: {
-                                ...contrato.checklistAbertura.transferenciaLuz,
-                                leituraMedidor: e.target.value
-                              }
-                            }
-                          })}
-                          className="w-full p-1.5 text-xs rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-500 block">Data Solicitação:</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={10}
-                          placeholder="DD/MM/AAAA"
-                          value={contrato.checklistAbertura.transferenciaLuz.dataSolicitacao}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: {
-                              ...contrato.checklistAbertura,
-                              transferenciaLuz: {
-                                ...contrato.checklistAbertura.transferenciaLuz,
-                                dataSolicitacao: maskData(e.target.value)
-                              }
-                            }
-                          })}
-                          className="w-full p-1.5 text-xs rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* CARD 6: GARANTIA, SEGURO INCÊNDIO & NOTA PROMISSÓRIA */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                      6. Garantia Locatícia, Seguro Incêndio & Nota Promissória
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  
-                  {/* Garantia / Caução (somente tipos do Manoel, com múltipla escolha) */}
-                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Tipo(s) de Garantia</span>
-                      <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Permite mais de 1</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'caucao', label: 'Caução' },
-                          { id: 'capitalizacao', label: 'Capitalização' },
-                          { id: 'seguro_fianca', label: 'Seguro Fiança' },
-                          { id: 'fiador', label: 'Fiador Tradicional' }
-                        ] as const
-                      ).map((op) => {
-                        const listaAtual =
-                          contrato.checklistAbertura.tiposGarantidor && contrato.checklistAbertura.tiposGarantidor.length > 0
-                            ? contrato.checklistAbertura.tiposGarantidor
-                            : [contrato.checklistAbertura.tipoGarantidor];
-                        const ativo = listaAtual.includes(op.id);
-                        return (
-                          <button
-                            key={op.id}
-                            type="button"
-                            onClick={() => {
-                              let proxima = ativo
-                                ? listaAtual.filter((item) => item !== op.id)
-                                : [...listaAtual, op.id];
-                              if (proxima.length === 0) {
-                                showToast('Selecione pelo menos 1 tipo de garantia.', 'error');
-                                return;
-                              }
-                              setContrato({
-                                ...contrato,
-                                checklistAbertura: {
-                                  ...contrato.checklistAbertura,
-                                  tipoGarantidor: proxima[0],
-                                  tiposGarantidor: proxima
-                                }
-                              });
-                            }}
-                            className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
-                              ativo
-                                ? 'bg-indigo-50 text-indigo-800 border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700'
-                                : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-700'
-                            }`}
-                          >
-                            <span>{op.label}</span>
-                            {ativo && <CheckCircle2 className="w-3 h-3 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer pt-1">
-                      <input
-                        type="checkbox"
-                        checked={contrato.checklistAbertura.pagamentoBoletoGarantia}
-                        onChange={(e) => setContrato({
-                          ...contrato,
-                          checklistAbertura: { ...contrato.checklistAbertura, pagamentoBoletoGarantia: e.target.checked }
-                        })}
-                        className="rounded text-indigo-600 w-4 h-4"
-                      />
-                      <span className="text-slate-700 dark:text-slate-300">Caução / Boleto Pago (R$ {contrato.valores.caucaoValor || 0})</span>
-                    </label>
-                  </div>
-
-                  {/* Seguro Incêndio */}
-                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Seguro Incêndio</span>
-                      <Flame className="w-4 h-4 text-orange-500" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 text-[11px]">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.seguroIncendioCotado}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: { ...contrato.checklistAbertura, seguroIncendioCotado: e.target.checked }
-                          })}
-                          className="rounded text-orange-600"
-                        />
-                        <span>Cotação Aprovada</span>
-                      </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={contrato.checklistAbertura.seguroIncendioApolice}
-                          onChange={(e) => setContrato({
-                            ...contrato,
-                            checklistAbertura: { ...contrato.checklistAbertura, seguroIncendioApolice: e.target.checked }
-                          })}
-                          className="rounded text-orange-600"
-                        />
-                        <span>Apólice Emitida</span>
-                      </label>
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="Forma: ex: 4x de R$ 85,00"
-                      value={contrato.checklistAbertura.seguroIncendioParcelas}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, seguroIncendioParcelas: e.target.value }
-                      })}
-                      className="w-full text-xs p-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-
-                  {/* Nota Promissória */}
-                  <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">Nota Promissória</span>
-                    <label className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={contrato.checklistAbertura.notaPromissoriaPreenchida}
-                        onChange={(e) => setContrato({
-                          ...contrato,
-                          checklistAbertura: { ...contrato.checklistAbertura, notaPromissoriaPreenchida: e.target.checked }
-                        })}
-                        className="rounded text-rose-600 w-4 h-4"
-                      />
-                      <span className="text-slate-700 dark:text-slate-300">Promissória Preenchida</span>
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={contrato.checklistAbertura.notaPromissoriaAssinada}
-                        onChange={(e) => setContrato({
-                          ...contrato,
-                          checklistAbertura: { ...contrato.checklistAbertura, notaPromissoriaAssinada: e.target.checked }
-                        })}
-                        className="rounded text-rose-600 w-4 h-4"
-                      />
-                      <span className={contrato.checklistAbertura.notaPromissoriaAssinada ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                        {contrato.checklistAbertura.notaPromissoriaAssinada ? "Assinatura coletada" : "Assinatura pendente"}
-                      </span>
-                    </label>
-                  </div>
-
-                </div>
-              </div>
-
-              {/* CARD 7: VISTORIA DE ENTRADA, MINUTAS & LANÇAMENTO */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                      7. Vistoria de Entrada, Minutas e Lançamento no Sistema
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                  <label className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={contrato.checklistAbertura.vistoriaEntradaLaudoAssinado}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, vistoriaEntradaLaudoAssinado: e.target.checked }
-                      })}
-                      className="rounded text-emerald-600 w-4 h-4"
-                    />
-                    <div>
-                      <span className="font-bold block">Laudo de Entrada</span>
-                      <span className="text-[10px] text-slate-500">Assinado com fotos</span>
-                    </div>
-                  </label>
-
-                  <label className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={contrato.checklistAbertura.assinaturaContratoLocacao}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, assinaturaContratoLocacao: e.target.checked }
-                      })}
-                      className="rounded text-emerald-600 w-4 h-4"
-                    />
-                    <div>
-                      <span className="font-bold block">Contrato Locação</span>
-                      <span className="text-[10px] text-slate-500">Assinado por todos</span>
-                    </div>
-                  </label>
-
-                  <label className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={contrato.checklistAbertura.assinaturaContratoPrestacao}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, assinaturaContratoPrestacao: e.target.checked }
-                      })}
-                      className="rounded text-emerald-600 w-4 h-4"
-                    />
-                    <div>
-                      <span className="font-bold block">Prestação de Serviço</span>
-                      <span className="text-[10px] text-slate-500">Imobiliária ↔ Proprietário</span>
-                    </div>
-                  </label>
-
-                  <label className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={contrato.checklistAbertura.lancadoNoPrograma}
-                      onChange={(e) => setContrato({
-                        ...contrato,
-                        checklistAbertura: { ...contrato.checklistAbertura, lancadoNoPrograma: e.target.checked }
-                      })}
-                      className="rounded text-emerald-600 w-4 h-4"
-                    />
-                    <div>
-                      <span className="font-bold block">Lançado no Programa</span>
-                      <span className="text-[10px] text-slate-500">Boletos e repasses ativos</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
+              {/* SESSÃO 4 A 9: GARANTIDOR, ÁGUA E LUZ, LAUDO, CONTRATO, PRESTADOR & LANÇADO */}
+              <SessaoChecklistOperacional
+                contrato={contrato}
+                onChangeContrato={setContrato}
+              />
 
             </div>
           )}

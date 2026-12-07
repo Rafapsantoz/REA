@@ -99,14 +99,21 @@ export interface Morador {
   documentosAnexados?: boolean;
 }
 
+export type StatusUtilidade = 'elaborado' | 'pendente' | 'finalizado';
+
 export interface TransferenciaUtilidade {
   procuracaoPreenchida: boolean;
   procuracaoAssinada: boolean;
+  elaboracaoProcuracao?: boolean;
   docFotoInquilino: boolean;
   docFotoCorretor: boolean;
   contratoAssinado: boolean;
   contaAntiga: boolean;
   leituraMedidor: string;
+  assinaturaOutorgante?: boolean;
+  assinaturaOutorgado?: boolean;
+  dataEncaminhamento?: string;
+  status?: StatusUtilidade;
   docImovelIptuMatricula: boolean;
   dataSolicitacao: string;
   dataFechamento: string;
@@ -115,6 +122,18 @@ export interface TransferenciaUtilidade {
 }
 
 export type TipoGarantiaPermitida = 'caucao' | 'capitalizacao' | 'seguro_fianca' | 'fiador';
+
+export interface GarantidorDetalhe {
+  quem: string;
+  valor?: number;
+  cpf?: string;
+  telefone?: string;
+  matriculaOuReferencia?: string;
+  conferido: boolean;
+  obs: string;
+}
+
+export type GarantidoresDetalhesMap = Partial<Record<TipoGarantiaPermitida, GarantidorDetalhe>>;
 
 export interface ChecklistAbertura {
   // Bloco 1: Qualificação & Docs Pessoais
@@ -137,13 +156,17 @@ export interface ChecklistAbertura {
   docMoradores: boolean;
   testemunhasCompletas: boolean;
 
-  // Bloco 4: Garantia & Seguros
+  // Bloco 4: Informação do Garantidor
   tipoGarantidor: TipoGarantiaPermitida;
   tiposGarantidor?: TipoGarantiaPermitida[];
+  garantidoresDetalhes?: GarantidoresDetalhesMap;
   obsGarantidor: string;
   analiseGarantidor: boolean;
   pagamentoBoletoGarantia: boolean;
   
+  // Dados da Seguradora (em Elaboração de Contrato)
+  seguradoraNome?: string;
+  seguradoraApoliceNumero?: string;
   seguroIncendioCotado: boolean;
   seguroIncendioApolice: boolean;
   seguroIncendioFormaPagamento: 'a_vista' | 'parcelado';
@@ -154,11 +177,11 @@ export interface ChecklistAbertura {
   notaPromissoriaPreenchida: boolean;
   notaPromissoriaAssinada: boolean;
 
-  // Bloco 5: Utilidades
+  // Bloco 5: Água e Luz
   transferenciaAgua: TransferenciaUtilidade;
   transferenciaLuz: TransferenciaUtilidade;
 
-  // Bloco 6: Vistoria & Minutas
+  // Bloco 6–9: Laudo, Elaboração de Contrato, Prestador e Lançamento
   elaboracaoContratoLocacao: boolean;
   elaboracaoContratoPrestacao: boolean;
   vistoriaEntradaDataInicio: string;
@@ -168,7 +191,17 @@ export interface ChecklistAbertura {
   vistoriaEntradaObs: string;
 
   assinaturaContratoLocacao: boolean;
+  assinaturaContratoLocador?: boolean;
+  assinaturaContratoLocatario?: boolean;
+  assinaturaContratoFiador?: boolean;
+  assinaturaContratoTestemunhas?: boolean;
+
   assinaturaContratoPrestacao: boolean;
+  assinaturaPrestadorContratado?: boolean;
+  assinaturaPrestadorContratante?: boolean;
+  assinaturaPrestadorTestemunhas?: boolean;
+  obsContratoPrestador?: string;
+
   lancadoNoPrograma: boolean;
   obsGerais: string;
 }
