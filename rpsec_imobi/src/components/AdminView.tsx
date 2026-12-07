@@ -51,7 +51,7 @@ const SUGESTOES_CARGOS: CargoFuncao[] = [
   { nome: 'Vistoriador(a) de Imóveis', perfil: 'operacional' },
   { nome: 'Recepcionista / Atendimento', perfil: 'operacional' },
   { nome: 'Estagiário(a) de Corretagem', perfil: 'corretor' },
-  { nome: 'Captador(a) de Imóveis', perfil: 'corretor' },
+  { nome: 'Captador(a) de Imóveis', perfil: 'comercial' },
   { nome: 'Gerente de Contratos', perfil: 'corretor' }
 ];
 
@@ -510,9 +510,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </span>
               {([
                 { id: 'todos', label: 'Todos perfis' },
-                { id: 'corretor', label: 'Corretores / Comercial' },
+                { id: 'corretor', label: 'Corretor' },
+                { id: 'comercial', label: 'Comercial' },
                 { id: 'financeiro', label: 'Financeiro' },
-                { id: 'operacional', label: 'Operacional / Adm' },
+                { id: 'operacional', label: 'Operacional' },
                 { id: 'geral', label: 'Geral' }
               ] as const).map(item => (
                 <button
@@ -646,6 +647,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 tabular-nums">
                             {membro.comissaoPadrao}% da locação
                           </span>
+                        )}
+                      </div>
+                    )}
+
+                    {perfilMembro === 'comercial' && (membro.areaAtuacao || membro.turnoHorario) && (
+                      <div className="mt-3 p-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-xs space-y-1">
+                        {membro.areaAtuacao && (
+                          <p className="flex items-center gap-1.5 text-[#141619] dark:text-slate-300">
+                            <Briefcase className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+                            <span className="truncate">{membro.areaAtuacao}</span>
+                          </p>
+                        )}
+                        {membro.turnoHorario && (
+                          <p className="text-[#525866] dark:text-slate-400 truncate">
+                            Horário: <span className="font-medium text-[#141619] dark:text-slate-300">{membro.turnoHorario}</span>
+                          </p>
                         )}
                       </div>
                     )}
@@ -808,10 +825,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       onChange={(e) => handleAlterarPerfilCargo(cargoObj.nome, e.target.value as PerfilCargo)}
                       className="text-xs px-2 py-1 rounded-md bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none focus:border-[#B91C1C] cursor-pointer"
                     >
-                      <option value="corretor">Corretor / Comercial</option>
+                      <option value="corretor">Corretor</option>
+                      <option value="comercial">Comercial</option>
                       <option value="financeiro">Financeiro</option>
-                      <option value="operacional">Operacional / Adm</option>
-                      <option value="geral">Geral / Outros</option>
+                      <option value="operacional">Operacional</option>
+                      <option value="geral">Geral</option>
                     </select>
                   </div>
 
@@ -1153,10 +1171,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onChange={(e) => setNovoCargoPerfil(e.target.value as PerfilCargo)}
                   className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none focus:border-[#B91C1C]"
                 >
-                  <option value="corretor">Corretor / Comercial (CRECI opcional + comissão + contratos)</option>
+                  <option value="corretor">Corretor (CRECI opcional + comissão + contratos)</option>
+                  <option value="comercial">Comercial (captação + leads + disponibilidade)</option>
                   <option value="financeiro">Financeiro (atuação financeira + PIX)</option>
-                  <option value="operacional">Operacional / Adm (setor + horário)</option>
-                  <option value="geral">Geral / Outros (somente cadastro padrão)</option>
+                  <option value="operacional">Operacional (setor + horário)</option>
+                  <option value="geral">Geral (somente cadastro padrão)</option>
                 </select>
               </div>
 

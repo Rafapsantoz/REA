@@ -226,7 +226,7 @@ export interface AnexoArquivo {
   dataUpload: string;
 }
 
-export type PerfilCargo = 'corretor' | 'financeiro' | 'operacional' | 'geral';
+export type PerfilCargo = 'corretor' | 'comercial' | 'financeiro' | 'operacional' | 'geral';
 
 export interface CargoFuncao {
   nome: string;

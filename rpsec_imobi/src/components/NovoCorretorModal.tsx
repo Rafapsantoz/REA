@@ -221,11 +221,13 @@ export const NovoCorretorModal: React.FC<NovoCorretorModalProps> = ({
       creci: perfilAtual === 'corretor' ? (creci.trim().toUpperCase() || undefined) : undefined,
       comissaoADefinir: perfilAtual === 'corretor' ? comissaoADefinir : undefined,
       comissaoPadrao: perfilAtual === 'corretor' && !comissaoADefinir ? comissaoPadrao : undefined,
-      areaAtuacao: (perfilAtual === 'financeiro' || perfilAtual === 'operacional')
+      areaAtuacao: (perfilAtual === 'comercial' || perfilAtual === 'financeiro' || perfilAtual === 'operacional')
         ? (areaAtuacao.trim() || undefined)
         : undefined,
       chavePix: perfilAtual === 'financeiro' ? (chavePix.trim() || undefined) : undefined,
-      turnoHorario: perfilAtual === 'operacional' ? (turnoHorario.trim() || undefined) : undefined,
+      turnoHorario: (perfilAtual === 'comercial' || perfilAtual === 'operacional')
+        ? (turnoHorario.trim() || undefined)
+        : undefined,
       dataCadastro: colaboradorParaEditar?.dataCadastro || new Date().toLocaleDateString('pt-BR'),
       totalContratos: colaboradorParaEditar?.totalContratos ?? 0,
       totalImoveis: colaboradorParaEditar?.totalImoveis ?? 0,
@@ -331,10 +333,11 @@ export const NovoCorretorModal: React.FC<NovoCorretorModalProps> = ({
                         aria-label="Perfil do novo cargo"
                         className="flex-1 text-xs px-2.5 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none"
                       >
-                        <option value="corretor">Perfil: Corretor / Comercial</option>
+                        <option value="corretor">Perfil: Corretor</option>
+                        <option value="comercial">Perfil: Comercial</option>
                         <option value="financeiro">Perfil: Financeiro</option>
-                        <option value="operacional">Perfil: Operacional / Adm</option>
-                        <option value="geral">Perfil: Geral / Outros</option>
+                        <option value="operacional">Perfil: Operacional</option>
+                        <option value="geral">Perfil: Geral</option>
                       </select>
                       <button
                         type="button"
@@ -735,6 +738,47 @@ export const NovoCorretorModal: React.FC<NovoCorretorModalProps> = ({
                       />
                     </div>
                   )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {perfilAtual === 'comercial' && (
+            <div className="p-4 rounded-xl bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span>Dados da área comercial</span>
+                </h3>
+                <span className="text-xs text-[#525866] dark:text-slate-400">
+                  Opcional
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                    Frente / Carteira de atuação
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: Captação, Leads, Atendimento comercial"
+                    value={areaAtuacao}
+                    onChange={(e) => setAreaAtuacao(e.target.value)}
+                    className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
+                    Turno / Disponibilidade
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: Segunda a sábado, horário comercial"
+                    value={turnoHorario}
+                    onChange={(e) => setTurnoHorario(e.target.value)}
+                    className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+                  />
                 </div>
               </div>
             </div>

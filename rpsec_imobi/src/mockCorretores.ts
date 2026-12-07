@@ -6,9 +6,14 @@ export const PERFIL_CARGO_META: Record<PerfilCargo, {
   badgeClass: string;
 }> = {
   corretor: {
-    label: 'Corretor / Comercial',
+    label: 'Corretor',
     descricao: 'Habilita CRECI (opcional para estagiários), comissão e vínculo em contratos.',
     badgeClass: 'bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300 border-red-200 dark:border-red-900/60'
+  },
+  comercial: {
+    label: 'Comercial',
+    descricao: 'Captação de imóveis, atendimento a leads, visitas e apoio comercial.',
+    badgeClass: 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 border-sky-200 dark:border-sky-800/60'
   },
   financeiro: {
     label: 'Financeiro',
@@ -16,12 +21,12 @@ export const PERFIL_CARGO_META: Record<PerfilCargo, {
     badgeClass: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
   },
   operacional: {
-    label: 'Operacional / Adm',
+    label: 'Operacional',
     descricao: 'Para vistoria, atendimento, recepção e suporte administrativo.',
     badgeClass: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
   },
   geral: {
-    label: 'Geral / Outros',
+    label: 'Geral',
     descricao: 'Utiliza apenas os dados padrão de identificação, contato e endereço.',
     badgeClass: 'bg-[#EFECE6] text-[#525866] dark:bg-[#1C212B] dark:text-slate-300 border-[#E2DFD7] dark:border-[#252B37]'
   }
@@ -42,14 +47,21 @@ export function inferirPerfilCargo(nomeCargo: string): PerfilCargo {
   if (
     n.includes('corretor') ||
     n.includes('corretag') ||
-    n.includes('comercial') ||
     n.includes('diretor') ||
     n.includes('avaliador') ||
-    n.includes('captador') ||
     n.includes('gerente de contratos') ||
     n.includes('estagi')
   ) {
     return 'corretor';
+  }
+  if (
+    n.includes('comercial') ||
+    n.includes('captador') ||
+    n.includes('lead') ||
+    n.includes('venda') ||
+    n.includes('negocia')
+  ) {
+    return 'comercial';
   }
   if (
     n.includes('vistori') ||
@@ -70,7 +82,7 @@ export const DEFAULT_CARGOS_DETALHADOS: CargoFuncao[] = [
   { nome: "Corretor de Imóveis", perfil: "corretor" },
   { nome: "Corretora Especialista em Locação", perfil: "corretor" },
   { nome: "Estagiário(a) de Corretagem", perfil: "corretor" },
-  { nome: "Coordenador Comercial", perfil: "corretor" },
+  { nome: "Coordenador Comercial", perfil: "comercial" },
   { nome: "Corretor Comercial & Rural", perfil: "corretor" },
   { nome: "Avaliador Perito Imobiliário", perfil: "corretor" },
   { nome: "Auxiliar Financeiro", perfil: "financeiro" },
@@ -103,7 +115,7 @@ export function normalizarCargos(raw: unknown): CargoFuncao[] {
       if (!vistos.has(key)) {
         vistos.add(key);
         const perfilValido: PerfilCargo =
-          obj.perfil === 'corretor' || obj.perfil === 'financeiro' || obj.perfil === 'operacional' || obj.perfil === 'geral'
+          obj.perfil === 'corretor' || obj.perfil === 'comercial' || obj.perfil === 'financeiro' || obj.perfil === 'operacional' || obj.perfil === 'geral'
             ? obj.perfil
             : inferirPerfilCargo(nome);
         resultado.push({ nome, perfil: perfilValido });
