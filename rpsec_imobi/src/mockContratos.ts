@@ -543,7 +543,7 @@ export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
 ];
 
 // -------------------------------------------------------------
-// FUNÇÃO DE CÁLCULO E VALIDAÇÃO DA ABERTURA (18 ETAPAS)
+// FUNÇÃO DE CÁLCULO E VALIDAÇÃO DA ABERTURA (17 OU 18 ETAPAS C/ SEGURADORA)
 // -------------------------------------------------------------
 function isUtilidadeProcuracaoPronta(u: ContratoLocacaoCompleto['checklistAbertura']['transferenciaAgua']) {
   const elaborada = u.elaboracaoProcuracao ?? u.procuracaoPreenchida;
@@ -563,7 +563,12 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   const c = contrato.checklistAbertura;
   const pendencias: string[] = [];
   let concluidos = 0;
-  const total = 18;
+
+  const tiposAtivos = c.tiposGarantidor && c.tiposGarantidor.length > 0
+    ? c.tiposGarantidor
+    : (c.tipoGarantidor ? [c.tipoGarantidor] : []);
+  const temSeguroFianca = tiposAtivos.includes('seguro_fianca');
+  const total = temSeguroFianca ? 18 : 17;
 
   // 1. Doc Locador
   if (c.docLocador) concluidos++; else pendencias.push("Doc. do Locador/Proprietário");
@@ -579,35 +584,34 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   if (c.analiseCreditoStatus === 'aprovado' || c.analiseCreditoStatus === 'ressalvas') concluidos++; else pendencias.push("Análise de Crédito Aprovada");
 
   // 7. Informação do Garantidor (tipos selecionados & conferência individual)
-  const tiposAtivos = c.tiposGarantidor && c.tiposGarantidor.length > 0
-    ? c.tiposGarantidor
-    : (c.tipoGarantidor ? [c.tipoGarantidor] : []);
   const garantiasOk = tiposAtivos.length > 0 && tiposAtivos.every((tipo) => {
     const det = c.garantidoresDetalhes?.[tipo];
     return det ? det.conferido : c.analiseGarantidor;
   });
   if (garantiasOk) concluidos++; else pendencias.push("Informação e Conferência do(s) Garantidor(es)");
 
-  // 8–9. Água (Sabesp / SAE): Procuração/Assinaturas e Status Finalizado
+  // Condicional: Informações da Seguradora (somente quando Seguro Fiança está selecionado)
+  if (temSeguroFianca) {
+    if (c.seguroIncendioCotado && c.seguroIncendioApolice) concluidos++;
+    else pendencias.push("Informações da Seguradora conferidas");
+  }
+
+  // Água (Sabesp / SAE): Procuração/Assinaturas e Status Finalizado
   if (isUtilidadeProcuracaoPronta(c.transferenciaAgua)) concluidos++; else pendencias.push("Água — Elaboração e assinaturas da procuração");
   if (isUtilidadeFinalizada(c.transferenciaAgua)) concluidos++; else pendencias.push("Água — Status finalizado");
 
-  // 10–11. Luz (CPFL): Procuração/Assinaturas e Status Finalizado
+  // Luz (CPFL): Procuração/Assinaturas e Status Finalizado
   if (isUtilidadeProcuracaoPronta(c.transferenciaLuz)) concluidos++; else pendencias.push("Luz — Elaboração e assinaturas da procuração");
   if (isUtilidadeFinalizada(c.transferenciaLuz)) concluidos++; else pendencias.push("Luz — Status finalizado");
 
-  // 12–13. Laudo de Vistoria de Entrada
+  // Laudo de Vistoria de Entrada
   if (Boolean(c.vistoriaEntradaDataInicio?.trim()) && Boolean(c.vistoriaEntradaDataFim?.trim())) concluidos++;
   else pendencias.push("Laudo de Vistoria — Início e final da vistoria");
   if (c.vistoriaEntradaLaudoAssinado) concluidos++; else pendencias.push("Laudo de Vistoria de Entrada concluído");
 
-  // 14. Elaboração de Contrato — Informação das Testemunhas
+  // Vistoria / Elaboração de Contrato — Testemunhas & Assinaturas
   if (c.testemunhasCompletas && contrato.testemunhas.length >= 2) concluidos++; else pendencias.push("Elaboração de Contrato — Informação das 2 testemunhas");
 
-  // 15. Elaboração de Contrato — Dados da Seguradora
-  if (c.seguroIncendioCotado && c.seguroIncendioApolice) concluidos++; else pendencias.push("Elaboração de Contrato — Dados da seguradora conferidos");
-
-  // 16. Elaboração de Contrato — Assinaturas (locador / locatário / fiador caso houver / testemunhas)
   const temFiador = tiposAtivos.includes('fiador');
   const assinaturasLocacaoIndividuais =
     c.assinaturaContratoLocador !== undefined ||
@@ -624,7 +628,7 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
     : c.assinaturaContratoLocacao;
   if (contratoLocacaoAssinado) concluidos++; else pendencias.push("Elaboração de Contrato — Assinaturas completas");
 
-  // 17. Elaboração de Contrato Prestador — Assinaturas (contratado / contratante / testemunhas)
+  // Elaboração de Contrato Prestador — Assinaturas (contratado / contratante / testemunhas)
   const assinaturasPrestadorIndividuais =
     c.assinaturaPrestadorContratado !== undefined ||
     c.assinaturaPrestadorContratante !== undefined ||
@@ -638,7 +642,7 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
     : c.assinaturaContratoPrestacao;
   if (contratoPrestadorAssinado) concluidos++; else pendencias.push("Contrato Prestador — Assinaturas completas");
 
-  // 18. Lançado no Programa
+  // Lançado no Programa
   if (c.lancadoNoPrograma) concluidos++; else pendencias.push("Lançado no Programa");
 
   const porcentagem = Math.round((concluidos / total) * 100);

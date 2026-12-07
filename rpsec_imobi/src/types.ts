@@ -251,10 +251,20 @@ export interface ChecklistEncerramento {
   obsSaida: string;
 }
 
+export interface PastaDigital {
+  id: string;
+  nome: string;
+  parentId: string | null; // null apenas para o diretório principal "Arquivo"
+  criadaEm: string;
+}
+
 export interface AnexoArquivo {
   id: string;
   nome: string;
-  categoria: 'contrato' | 'doc_locatario' | 'testemunhas' | 'moradores' | 'procuracao_sabesp' | 'procuracao_cpfl' | 'seguro' | 'vistoria_entrada' | 'vistoria_saida' | 'comprovante';
+  categoria?: 'contrato' | 'doc_locatario' | 'testemunhas' | 'moradores' | 'procuracao_sabesp' | 'procuracao_cpfl' | 'seguro' | 'vistoria_entrada' | 'vistoria_saida' | 'comprovante' | 'geral';
+  pastaId?: string; // undefined ou 'root_arquivo' aponta para o diretório raiz "Arquivo"
+  tipoMime?: string;
+  url?: string;
   tamanho: string;
   dataUpload: string;
 }
@@ -457,6 +467,7 @@ export interface ContratoLocacaoCompleto {
 
   checklistAbertura: ChecklistAbertura;
   checklistEncerramento: ChecklistEncerramento;
+  pastasDigitais?: PastaDigital[];
   anexos: AnexoArquivo[];
 }
 

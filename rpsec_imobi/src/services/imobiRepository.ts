@@ -84,6 +84,7 @@ export interface ContratoRow {
   vigencia: ContratoLocacaoCompleto['vigencia'];
   checklist_abertura: ContratoLocacaoCompleto['checklistAbertura'];
   checklist_encerramento: ContratoLocacaoCompleto['checklistEncerramento'];
+  pastas_digitais?: ContratoLocacaoCompleto['pastasDigitais'];
   anexos: ContratoLocacaoCompleto['anexos'];
 }
 
@@ -246,6 +247,7 @@ function mapContratoFromRow(row: ContratoRow): ContratoLocacaoCompleto {
     vigencia: row.vigencia,
     checklistAbertura: row.checklist_abertura,
     checklistEncerramento: row.checklist_encerramento,
+    pastasDigitais: row.pastas_digitais || [],
     anexos: row.anexos || []
   };
 }
@@ -275,6 +277,7 @@ function mapContratoToRow(contrato: ContratoLocacaoCompleto): ContratoRow {
     vigencia: contrato.vigencia,
     checklist_abertura: contrato.checklistAbertura,
     checklist_encerramento: contrato.checklistEncerramento,
+    pastas_digitais: contrato.pastasDigitais || [],
     anexos: contrato.anexos || []
   };
 }

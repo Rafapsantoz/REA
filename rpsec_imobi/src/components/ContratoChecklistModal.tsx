@@ -17,7 +17,7 @@ import {
   UploadCloud, 
   Lock
 } from 'lucide-react';
-import { ContratoLocacaoCompleto, Morador, AnexoArquivo, Corretor } from '../types';
+import { ContratoLocacaoCompleto, Morador, Corretor } from '../types';
 import { calcularProgressoAbertura, calcularProgressoEncerramento } from '../mockContratos';
 import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores';
 import { maskCpf, maskRg, maskTelefone, maskData, checarEmail, checarTelefone } from '../utils/masks';
@@ -25,6 +25,7 @@ import { obterComissoesContrato } from '../utils/comissoes';
 import { SessaoPartesContrato } from './contrato/SessaoPartesContrato';
 import { SessaoImovelCalculo } from './contrato/SessaoImovelCalculo';
 import { SessaoChecklistOperacional } from './contrato/SessaoChecklistOperacional';
+import { SessaoPastaDigital } from './contrato/SessaoPastaDigital';
 import { useToast } from './Toast';
 
 interface ContratoChecklistModalProps {
@@ -221,25 +222,6 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
       ...contrato,
       moradores: novosMoradores
     });
-  };
-
-  // Simular upload de novo anexo
-  const handleSimularUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const novoAnexo: AnexoArquivo = {
-        id: `anx_${Date.now()}`,
-        nome: file.name,
-        categoria: 'comprovante',
-        tamanho: `${(file.size / 1024).toFixed(0)} KB`,
-        dataUpload: new Date().toLocaleDateString('pt-BR')
-      };
-      setContrato({
-        ...contrato,
-        anexos: [novoAnexo, ...contrato.anexos]
-      });
-      showToast(`${file.name} foi adicionado à pasta digital do contrato.`, 'success');
-    }
   };
 
   const handleToggleComissaoPagaModal = (nomeCorretor: string) => {
@@ -1120,51 +1102,13 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           )}
 
           {/* ========================================================= */}
-          {/* ABA 3: PASTA DIGITAL & ANEXOS                             */}
+          {/* ABA 3: PASTA DIGITAL & ANEXOS (ESTRUTURA DE DIRETÓRIOS)   */}
           {/* ========================================================= */}
           {activeTab === 'anexos' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                    Pasta Digital do Contrato ({contrato.anexos.length} arquivos)
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Espelho da pasta de documentos do cliente (Contratos, Docs Moradores, Sabesp, CPFL, Vistorias).
-                  </p>
-                </div>
-                <label className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all">
-                  <UploadCloud className="w-4 h-4" />
-                  <span>Anexar Novo Arquivo</span>
-                  <input type="file" onChange={handleSimularUpload} className="hidden" />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {contrato.anexos.map((anx) => (
-                  <div key={anx.id} className="p-3.5 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5 truncate">
-                      <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div className="truncate">
-                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate block">
-                          {anx.nome}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          {anx.tamanho} • Anexado em {anx.dataUpload}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                        Anexado
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <SessaoPastaDigital
+              contrato={contrato}
+              onChangeContrato={setContrato}
+            />
           )}
 
         </div>

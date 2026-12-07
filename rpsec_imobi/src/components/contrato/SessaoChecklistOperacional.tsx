@@ -243,6 +243,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
   };
 
   const temFiador = tiposAtivos.includes('fiador');
+  const temSeguroFianca = tiposAtivos.includes('seguro_fianca');
+  const offsetTopic = temSeguroFianca ? 1 : 0;
 
   const atualizarAssinaturaLocacao = (
     campo:
@@ -456,14 +458,121 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
         </div>
       </div>
 
-      {/* 5. CHECKLIST ÁGUA E LUZ */}
+      {/* 5. INFORMAÇÕES DA SEGURADORA (CONDICIONAL: SOMENTE QUANDO SEGURO FIANÇA SELECIONADO) */}
+      {temSeguroFianca && (
+        <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Flame className="w-5 h-5 text-orange-500" />
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  5. Informações da Seguradora
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Exibido automaticamente porque Seguro Fiança foi selecionado nas garantias.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <input
+                  type="checkbox"
+                  checked={checklist.seguroIncendioCotado}
+                  onChange={(e) => atualizarChecklist({ seguroIncendioCotado: e.target.checked })}
+                  className="rounded text-orange-600 w-4 h-4"
+                />
+                <span>Cotação / Dados conferidos</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <input
+                  type="checkbox"
+                  checked={checklist.seguroIncendioApolice}
+                  onChange={(e) => atualizarChecklist({ seguroIncendioApolice: e.target.checked })}
+                  className="rounded text-orange-600 w-4 h-4"
+                />
+                <span>Apólice emitida</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Seguradora
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Porto Seguro, Tokio Marine..."
+                  value={checklist.seguradoraNome || ''}
+                  onChange={(e) => atualizarChecklist({ seguradoraNome: e.target.value })}
+                  className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Nº da Apólice / Proposta
+                </label>
+                <input
+                  type="text"
+                  placeholder="Número da apólice"
+                  value={checklist.seguradoraApoliceNumero || ''}
+                  onChange={(e) => atualizarChecklist({ seguradoraApoliceNumero: e.target.value })}
+                  className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Valor do seguro (R$)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  placeholder="0,00"
+                  value={checklist.seguroIncendioValor || ''}
+                  onChange={(e) => atualizarChecklist({ seguroIncendioValor: Number(e.target.value) || 0 })}
+                  className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Forma / Parcelas
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: 4x de R$ 85,00"
+                  value={checklist.seguroIncendioParcelas}
+                  onChange={(e) => atualizarChecklist({ seguroIncendioParcelas: e.target.value })}
+                  className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                Obs (Seguradora)
+              </label>
+              <input
+                type="text"
+                placeholder="Observações da apólice / cobertura..."
+                value={checklist.seguroIncendioObs}
+                onChange={(e) => atualizarChecklist({ seguroIncendioObs: e.target.value })}
+                className="w-full p-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CHECKLIST ÁGUA E LUZ */}
       <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex items-center gap-2">
           <Droplet className="w-5 h-5 text-sky-500" />
           <Zap className="w-5 h-5 text-amber-500" />
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              5. Água e Luz (Sabesp & CPFL)
+              {5 + offsetTopic}. Água e Luz (Sabesp & CPFL)
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Controle completo de procuração, leitura, conta antiga, assinaturas, encaminhamento e status.
@@ -626,7 +735,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                6. Laudo — Vistoria de Entrada
+                {6 + offsetTopic}. Laudo — Vistoria de Entrada
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Registro do início, observações e finalização do laudo de vistoria de entrada.
@@ -709,10 +818,10 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             <FileText className="w-5 h-5 text-rose-600 dark:text-rose-400" />
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                7. Vistoria — Elaboração de Contrato
+                {7 + offsetTopic}. Vistoria — Elaboração de Contrato
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Informação das testemunhas, dados da seguradora e assinaturas do contrato de locação.
+                Informação das testemunhas e assinaturas do contrato de locação.
               </p>
             </div>
           </div>
@@ -819,103 +928,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
           </div>
         </div>
 
-        {/* 7.2 Dados da seguradora */}
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Flame className="w-4 h-4 text-orange-500" />
-              Dados da seguradora
-            </span>
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={checklist.seguroIncendioCotado}
-                  onChange={(e) => atualizarChecklist({ seguroIncendioCotado: e.target.checked })}
-                  className="rounded text-orange-600 w-4 h-4"
-                />
-                <span>Cotação / Dados conferidos</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={checklist.seguroIncendioApolice}
-                  onChange={(e) => atualizarChecklist({ seguroIncendioApolice: e.target.checked })}
-                  className="rounded text-orange-600 w-4 h-4"
-                />
-                <span>Apólice emitida</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Seguradora
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: Porto Seguro, Tokio Marine..."
-                value={checklist.seguradoraNome || ''}
-                onChange={(e) => atualizarChecklist({ seguradoraNome: e.target.value })}
-                className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Nº da Apólice / Proposta
-              </label>
-              <input
-                type="text"
-                placeholder="Número da apólice"
-                value={checklist.seguradoraApoliceNumero || ''}
-                onChange={(e) => atualizarChecklist({ seguradoraApoliceNumero: e.target.value })}
-                className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Valor do seguro (R$)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                placeholder="0,00"
-                value={checklist.seguroIncendioValor || ''}
-                onChange={(e) => atualizarChecklist({ seguroIncendioValor: Number(e.target.value) || 0 })}
-                className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Forma / Parcelas
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: 4x de R$ 85,00"
-                value={checklist.seguroIncendioParcelas}
-                onChange={(e) => atualizarChecklist({ seguroIncendioParcelas: e.target.value })}
-                className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              Obs (Seguradora)
-            </label>
-            <input
-              type="text"
-              placeholder="Observações da apólice / cobertura..."
-              value={checklist.seguroIncendioObs}
-              onChange={(e) => atualizarChecklist({ seguroIncendioObs: e.target.value })}
-              className="w-full p-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-            />
-          </div>
-        </div>
-
-        {/* 7.3 Assinaturas locador / locatário / fiador (caso for) / testemunhas */}
+        {/* Assinaturas locador / locatário / fiador (caso for) / testemunhas */}
         <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -989,7 +1002,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             <FileSignature className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                8. Elaboração de Contrato Prestador
+                {8 + offsetTopic}. Elaboração de Contrato Prestador
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Coleta de assinaturas do contratado, contratante e testemunhas.
@@ -1067,7 +1080,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
           <MonitorCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              9. Lançado no Programa
+              {9 + offsetTopic}. Lançado no Programa
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Confirmação do lançamento financeiro (boletos e repasses) e observação final.

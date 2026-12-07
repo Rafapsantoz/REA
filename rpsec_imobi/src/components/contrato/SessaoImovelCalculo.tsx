@@ -1,9 +1,8 @@
 import React from 'react';
-import { Building2, Calculator, Camera, Trash2, Calendar, UploadCloud } from 'lucide-react';
-import { ContratoLocacaoCompleto, FotoImovelContrato } from '../../types';
+import { Building2, Calculator, Calendar } from 'lucide-react';
+import { ContratoLocacaoCompleto } from '../../types';
 import { calcularComposicaoAluguel } from '../../utils/comissoes';
 import { maskData } from '../../utils/masks';
-import { useToast } from '../Toast';
 
 interface SessaoImovelCalculoProps {
   contrato: ContratoLocacaoCompleto;
@@ -14,7 +13,6 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
   contrato,
   onChangeContrato
 }) => {
-  const { showToast } = useToast();
   const resumo = calcularComposicaoAluguel(contrato.valores);
 
   const atualizarValores = (patch: Partial<ContratoLocacaoCompleto['valores']>) => {
@@ -24,41 +22,6 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
     });
   };
 
-  const handleUploadFotoImovel = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result !== 'string') return;
-        const novaFoto: FotoImovelContrato = {
-          id: `foto_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          nome: file.name,
-          url: reader.result,
-          dataUpload: new Date().toLocaleDateString('pt-BR')
-        };
-        onChangeContrato({
-          ...contrato,
-          fotosImovel: [...(contrato.fotosImovel || []), novaFoto]
-        });
-      };
-      reader.readAsDataURL(file);
-    });
-
-    showToast(`${files.length} foto(s) do imóvel adicionada(s).`, 'success');
-    e.target.value = '';
-  };
-
-  const handleRemoverFoto = (id: string) => {
-    onChangeContrato({
-      ...contrato,
-      fotosImovel: (contrato.fotosImovel || []).filter(f => f.id !== id)
-    });
-  };
-
-  const fotos = contrato.fotosImovel || [];
-
   return (
     <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
@@ -66,7 +29,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <Calculator className="w-5 h-5 text-rose-600 dark:text-rose-400" />
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              3. Imóvel, Foto do Imóvel & Dados de Cálculo do Aluguel
+              3. Imóvel & Dados de Cálculo do Aluguel
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Edite livremente os dados iniciais e taxas (% sempre calculadas sobre o valor do aluguel mensal base)
@@ -181,57 +144,6 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
         </div>
-      </div>
-
-      {/* Foto do Imóvel */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <Camera className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            Foto do Imóvel ({fotos.length})
-          </span>
-
-          <label className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span>Adicionar foto(s)</span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleUploadFotoImovel}
-              className="hidden"
-            />
-          </label>
-        </div>
-
-        {fotos.length === 0 ? (
-          <p className="text-xs text-slate-400 italic">
-            Nenhuma foto do imóvel vinculada ainda. Adicione fotos da fachada/interior para identificação rápida no dossiê.
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {fotos.map((foto) => (
-              <div
-                key={foto.id}
-                className="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950"
-              >
-                <img src={foto.url} alt={foto.nome} className="w-full h-24 object-cover" />
-                <button
-                  type="button"
-                  onClick={() => handleRemoverFoto(foto.id)}
-                  title="Remover foto"
-                  aria-label={`Remover foto ${foto.nome}`}
-                  className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/70 text-white hover:bg-rose-600 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-                <div className="p-1.5 text-[10px] text-slate-600 dark:text-slate-300 truncate">
-                  {foto.nome}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Dados para Cálculo do Aluguel */}

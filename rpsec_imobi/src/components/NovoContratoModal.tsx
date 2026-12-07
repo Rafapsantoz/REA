@@ -641,6 +641,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         dataFinalLocacao: "",
         obsSaida: ""
       },
+      pastasDigitais: [],
       anexos: []
     };
 
