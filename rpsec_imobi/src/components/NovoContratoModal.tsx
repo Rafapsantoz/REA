@@ -602,6 +602,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         assinaturaPrestadorContratante: false,
         assinaturaPrestadorTestemunhas: false,
         obsContratoPrestador: '',
+        pastaArquivoCriada: false,
         lancadoNoPrograma: false,
         obsGerais: ''
       },

@@ -236,6 +236,7 @@ export interface ChecklistAbertura {
   assinaturaPrestadorTestemunhas?: boolean;
   obsContratoPrestador?: string;
 
+  pastaArquivoCriada?: boolean;
   lancadoNoPrograma: boolean;
   obsGerais: string;
 }

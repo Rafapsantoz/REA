@@ -22,6 +22,9 @@ import { useToast } from '../Toast';
 interface SessaoPastaDigitalProps {
   contrato: ContratoLocacaoCompleto;
   onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+  rootLabel?: string;
+  breadcrumbPrefix?: Array<{ label: string; onClick?: () => void }>;
+  onVoltarAcimaDaRaiz?: () => void;
 }
 
 const ROOT_FOLDER_ID = 'root_arquivo';
@@ -51,7 +54,10 @@ function coletarSubarvoreIds(pastaId: string, pastas: PastaDigital[]): Set<strin
 
 export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
   contrato,
-  onChangeContrato
+  onChangeContrato,
+  rootLabel = 'Arquivo',
+  breadcrumbPrefix = [],
+  onVoltarAcimaDaRaiz
 }) => {
   const { showToast } = useToast();
   const pastas = useMemo(() => contrato.pastasDigitais || [], [contrato.pastasDigitais]);
@@ -87,8 +93,8 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
       caminho.unshift({ id: found.id, nome: found.nome });
       cursor = found.parentId || ROOT_FOLDER_ID;
     }
-    return [{ id: ROOT_FOLDER_ID, nome: 'Arquivo' }, ...caminho];
-  }, [diretorioAtivoId, pastas]);
+    return [{ id: ROOT_FOLDER_ID, nome: rootLabel }, ...caminho];
+  }, [diretorioAtivoId, pastas, rootLabel]);
 
   const subpastasDoDiretorio = useMemo(
     () =>
@@ -330,10 +336,10 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
         <div>
           <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            <span>Pasta Digital do Contrato ({contrato.anexos.length} arquivo(s))</span>
+            <span>{rootLabel} ({contrato.anexos.length} arquivo(s))</span>
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Organize diretórios livremente dentro da pasta principal <strong>Arquivo</strong> e anexe todos os documentos do contrato aqui.
+            Organize diretórios livremente dentro de <strong>{rootLabel}</strong> (duplo-clique para abrir pastas) e anexe documentos aqui.
           </p>
         </div>
 
@@ -419,7 +425,7 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
               ) : (
                 <Folder className="w-4 h-4 text-amber-500 shrink-0" />
               )}
-              <span className="truncate">Arquivo</span>
+              <span className="truncate">{rootLabel}</span>
             </div>
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
               {contrato.anexos.length}
@@ -450,16 +456,39 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
           {/* Breadcrumb + Botão Voltar */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-1 text-xs">
-              {breadcrumb.length > 1 && (
+              {(breadcrumb.length > 1 || onVoltarAcimaDaRaiz) && (
                 <button
                   type="button"
-                  onClick={voltarUmNivel}
+                  onClick={() => {
+                    if (breadcrumb.length > 1) {
+                      voltarUmNivel();
+                    } else if (onVoltarAcimaDaRaiz) {
+                      onVoltarAcimaDaRaiz();
+                    }
+                  }}
                   className="mr-1 px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Voltar</span>
                 </button>
               )}
+
+              {breadcrumbPrefix.map((pref, pIdx) => (
+                <React.Fragment key={`pref_${pIdx}_${pref.label}`}>
+                  {pref.onClick ? (
+                    <button
+                      type="button"
+                      onClick={pref.onClick}
+                      className="px-1.5 py-0.5 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer text-slate-500 dark:text-slate-400"
+                    >
+                      {pref.label}
+                    </button>
+                  ) : (
+                    <span className="px-1.5 py-0.5 text-slate-500 dark:text-slate-400">{pref.label}</span>
+                  )}
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                </React.Fragment>
+              ))}
 
               {breadcrumb.map((item, idx) => (
                 <React.Fragment key={item.id}>
@@ -545,6 +574,7 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
                       <button
                         type="button"
                         onClick={() => abrirDiretorio(p.id)}
+                        onDoubleClick={() => abrirDiretorio(p.id)}
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                       >
                         <Folder className="w-5 h-5 text-amber-500 shrink-0" />

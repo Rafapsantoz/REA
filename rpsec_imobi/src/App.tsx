@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { DesktopView } from './components/DesktopView';
+import { ExploradorArquivosView, contratoPossuiPastaArquivo } from './components/ExploradorArquivosView';
 import { AdminView } from './components/AdminView';
 import { LoginView } from './components/LoginView';
 import { INITIAL_CLIENTES, INITIAL_IMOVEIS, INITIAL_VISITAS } from './mockData';
@@ -89,7 +90,7 @@ function AppConteudo() {
     return INITIAL_CONTRATOS;
   });
 
-  const [currentTab, setCurrentTab] = useState<'contratos' | 'admin'>('contratos');
+  const [currentTab, setCurrentTab] = useState<'contratos' | 'arquivos' | 'admin'>('contratos');
 
   const [corretores, setCorretores] = useState<Corretor[]>(() => {
     const saved = localStorage.getItem('rpsec_imobi_corretores');
@@ -329,6 +330,7 @@ function AppConteudo() {
         currentTab={currentTab}
         onTabChange={setCurrentTab}
         totalCorretores={corretores.length}
+        totalPastasArquivo={contratos.filter(contratoPossuiPastaArquivo).length}
         usuarioLogado={usuarioLogado}
         onLogout={handleLogout}
         dadosEmpresa={dadosEmpresa}
@@ -356,6 +358,13 @@ function AppConteudo() {
             onUpdateContrato={handleUpdateContrato}
             onAddContrato={handleAddContrato}
             onDeleteContrato={handleDeleteContrato}
+          />
+        )}
+
+        {currentTab === 'arquivos' && (
+          <ExploradorArquivosView
+            contratos={contratos}
+            onUpdateContrato={handleUpdateContrato}
           />
         )}
 

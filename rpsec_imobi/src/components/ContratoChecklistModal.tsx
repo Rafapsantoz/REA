@@ -92,18 +92,40 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
   const [novoMoradorDocEntregue, setNovoMoradorDocEntregue] = useState(true);
   const [mostrarAddMorador, setMostrarAddMorador] = useState(false);
 
+  const garantirPastaArquivo = (c: ContratoLocacaoCompleto) => {
+    if (c.checklistAbertura.pastaArquivoCriada) {
+      return { atualizado: c, acabouDeCriarPasta: false };
+    }
+    return {
+      atualizado: {
+        ...c,
+        checklistAbertura: {
+          ...c.checklistAbertura,
+          pastaArquivoCriada: true
+        }
+      },
+      acabouDeCriarPasta: true
+    };
+  };
+
   const handleSalvar = () => {
-    let atualizado = { ...contrato };
+    const { atualizado: comPasta, acabouDeCriarPasta } = garantirPastaArquivo(contrato);
+    const atualizado = { ...comPasta };
     // Se estiver na aba de encerramento ou em processo ativo de encerramento (e não estiver arquivado/encerrado),
     // ao salvar ele passa a constar com status pendente de fechamento!
     if ((activeTab === 'encerramento' || contrato.processoAtivo === 'encerramento') && contrato.status !== 'encerrado') {
       atualizado.processoAtivo = 'encerramento';
       atualizado.status = 'pendente';
-      setContrato(atualizado);
     }
+    setContrato(atualizado);
     onUpdateContrato(atualizado);
-    
-    if (atualizado.processoAtivo === 'encerramento' && atualizado.status === 'pendente') {
+
+    if (acabouDeCriarPasta) {
+      showToast(
+        `Contrato nº ${contrato.numeroOrdem} salvo e pasta "Contrato #${contrato.numeroOrdem}" criada em Arquivo!`,
+        'success'
+      );
+    } else if (atualizado.processoAtivo === 'encerramento' && atualizado.status === 'pendente') {
       showToast(`Contrato nº ${contrato.numeroOrdem} salvo com Pendências de Fechamento (${progressoEncerramento.concluidos}/${progressoEncerramento.total} etapas).`, 'info');
     } else {
       showToast(`Informações do Contrato nº ${contrato.numeroOrdem} salvas com sucesso!`, 'success');
@@ -117,8 +139,9 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
       return;
     }
 
+    const { atualizado: comPasta } = garantirPastaArquivo(contrato);
     const atualizado: ContratoLocacaoCompleto = {
-      ...contrato,
+      ...comPasta,
       status: 'ativo',
       processoAtivo: 'abertura'
     };
@@ -129,8 +152,9 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
 
   // Iniciar Processo de Encerramento (coloca em pendente de fechamento)
   const handleIniciarEncerramento = () => {
+    const { atualizado: comPasta } = garantirPastaArquivo(contrato);
     const atualizado: ContratoLocacaoCompleto = {
-      ...contrato,
+      ...comPasta,
       status: 'pendente',
       processoAtivo: 'encerramento'
     };
@@ -147,8 +171,9 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
       return;
     }
 
+    const { atualizado: comPasta } = garantirPastaArquivo(contrato);
     const atualizado: ContratoLocacaoCompleto = {
-      ...contrato,
+      ...comPasta,
       status: 'encerrado'
     };
     setContrato(atualizado);
@@ -1105,10 +1130,19 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           {/* ABA 3: PASTA DIGITAL & ANEXOS (ESTRUTURA DE DIRETÓRIOS)   */}
           {/* ========================================================= */}
           {activeTab === 'anexos' && (
-            <SessaoPastaDigital
-              contrato={contrato}
-              onChangeContrato={setContrato}
-            />
+            <div className="space-y-3">
+              {!contrato.checklistAbertura.pastaArquivoCriada && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-200">
+                  A pasta <strong>Contrato #{contrato.numeroOrdem}</strong> será disponibilizada automaticamente no diretório principal <strong>Arquivo</strong> após o primeiro <strong>Salvar alterações</strong> deste contrato.
+                </div>
+              )}
+              <SessaoPastaDigital
+                contrato={contrato}
+                onChangeContrato={setContrato}
+                rootLabel={`Contrato #${contrato.numeroOrdem}`}
+                breadcrumbPrefix={[{ label: 'Arquivo' }]}
+              />
+            </div>
           )}
 
         </div>
