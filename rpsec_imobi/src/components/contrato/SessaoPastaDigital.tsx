@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -12,11 +12,17 @@ import {
   FolderPlus,
   HardDrive,
   Pencil,
+  Search,
   Trash2,
   UploadCloud,
   X
 } from 'lucide-react';
 import { AnexoArquivo, ContratoLocacaoCompleto, PastaDigital } from '../../types';
+import {
+  corresponderTextoArquivo,
+  descreverCaminhoPasta,
+  ROOT_FOLDER_ID
+} from '../../utils/buscaArquivos';
 import { useToast } from '../Toast';
 
 interface SessaoPastaDigitalProps {
@@ -25,9 +31,9 @@ interface SessaoPastaDigitalProps {
   rootLabel?: string;
   breadcrumbPrefix?: Array<{ label: string; onClick?: () => void }>;
   onVoltarAcimaDaRaiz?: () => void;
+  initialFolderId?: string | null;
 }
 
-const ROOT_FOLDER_ID = 'root_arquivo';
 const MAX_EMBED_BYTES = 3 * 1024 * 1024; // 3 MB
 
 function formatarTamanhoArquivo(bytes: number): string {
@@ -57,14 +63,23 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
   onChangeContrato,
   rootLabel = 'Arquivo',
   breadcrumbPrefix = [],
-  onVoltarAcimaDaRaiz
+  onVoltarAcimaDaRaiz,
+  initialFolderId
 }) => {
   const { showToast } = useToast();
   const pastas = useMemo(() => contrato.pastasDigitais || [], [contrato.pastasDigitais]);
   const pastaIdsExistentes = useMemo(() => new Set(pastas.map((p) => p.id)), [pastas]);
 
-  const [pastaAtualId, setPastaAtualId] = useState<string>(ROOT_FOLDER_ID);
+  const [pastaAtualId, setPastaAtualId] = useState<string>(initialFolderId || ROOT_FOLDER_ID);
   const [expandidas, setExpandidas] = useState<Record<string, boolean>>({ [ROOT_FOLDER_ID]: true });
+  const [buscaInterna, setBuscaInterna] = useState('');
+
+  useEffect(() => {
+    if (initialFolderId) {
+      setPastaAtualId(initialFolderId);
+      setExpandidas((prev) => ({ ...prev, [ROOT_FOLDER_ID]: true, [initialFolderId]: true }));
+    }
+  }, [initialFolderId]);
   const [criandoPasta, setCriandoPasta] = useState(false);
   const [nomeNovaPasta, setNomeNovaPasta] = useState('');
   const [renomeandoId, setRenomeandoId] = useState<string | null>(null);
@@ -108,6 +123,18 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
     () => contrato.anexos.filter((anx) => resolverPastaArquivo(anx) === diretorioAtivoId),
     [contrato.anexos, diretorioAtivoId, pastaIdsExistentes]
   );
+
+  const termoBuscaAtivo = buscaInterna.trim().length > 0;
+
+  const arquivosEncontradosBusca = useMemo(() => {
+    if (!termoBuscaAtivo) return [];
+    return contrato.anexos.filter((anx) => corresponderTextoArquivo(anx.nome, buscaInterna));
+  }, [termoBuscaAtivo, contrato.anexos, buscaInterna]);
+
+  const subpastasEncontradasBusca = useMemo(() => {
+    if (!termoBuscaAtivo) return [];
+    return pastas.filter((p) => corresponderTextoArquivo(p.nome, buscaInterna));
+  }, [termoBuscaAtivo, pastas, buscaInterna]);
 
   const contarItensNaPasta = (id: string) => {
     const subIds = id === ROOT_FOLDER_ID ? null : coletarSubarvoreIds(id, pastas);
@@ -344,6 +371,27 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Buscar arquivo por nome..."
+              value={buscaInterna}
+              onChange={(e) => setBuscaInterna(e.target.value)}
+              className="w-full text-xs pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-none focus:border-[#B91C1C]"
+            />
+            {buscaInterna && (
+              <button
+                type="button"
+                onClick={() => setBuscaInterna('')}
+                aria-label="Limpar busca de arquivo"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -538,7 +586,108 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
             </div>
           )}
 
-          {/* Lista de Subpastas do diretório atual */}
+          {/* Resultados da busca por nome dentro do contrato */}
+          {termoBuscaAtivo ? (
+            <div className="space-y-3">
+              <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {arquivosEncontradosBusca.length} arquivo(s) e {subpastasEncontradasBusca.length} pasta(s) para "{buscaInterna}"
+              </div>
+
+              {subpastasEncontradasBusca.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {subpastasEncontradasBusca.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        abrirDiretorio(p.id);
+                        setBuscaInterna('');
+                      }}
+                      className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center gap-2.5 text-left hover:border-amber-400 cursor-pointer"
+                    >
+                      <Folder className="w-4 h-4 text-amber-500 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">{p.nome}</span>
+                        <span className="text-[10px] text-slate-500 truncate block">
+                          {descreverCaminhoPasta(p.id, pastas, rootLabel).join(' > ')}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {arquivosEncontradosBusca.length > 0 ? (
+                <div className="space-y-2">
+                  {arquivosEncontradosBusca.map((anx) => {
+                    const pastaAlvoId = resolverPastaArquivo(anx);
+                    const caminho = descreverCaminhoPasta(pastaAlvoId, pastas, rootLabel).join(' > ');
+                    const ehImagem = Boolean(anx.tipoMime?.startsWith('image/'));
+                    return (
+                      <div
+                        key={anx.id}
+                        className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            {ehImagem ? <FileImage className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate block">
+                              {anx.nome}
+                            </span>
+                            <span className="text-[10px] text-slate-500 truncate block">
+                              {caminho} • {anx.tamanho}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              abrirDiretorio(pastaAlvoId);
+                              setBuscaInterna('');
+                            }}
+                            className="px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-[#B91C1C] hover:text-white text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                          >
+                            Abrir pasta
+                          </button>
+                          {anx.url && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewAnexo(anx)}
+                                title="Visualizar arquivo"
+                                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <a
+                                href={anx.url}
+                                download={anx.nome}
+                                title="Baixar arquivo"
+                                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </a>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                subpastasEncontradasBusca.length === 0 && (
+                  <p className="text-xs text-slate-500 text-center py-6">
+                    Nenhum arquivo ou pasta encontrado com "{buscaInterna}".
+                  </p>
+                )
+              )}
+            </div>
+          ) : (
+            <>
+              {/* Lista de Subpastas do diretório atual */}
           {subpastasDoDiretorio.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {subpastasDoDiretorio.map((p) => {
@@ -719,6 +868,8 @@ export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
                 </p>
               </div>
             )
+          )}
+            </>
           )}
         </div>
       </div>

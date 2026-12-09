@@ -1043,7 +1043,19 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={contrato.checklistEncerramento.baixaSeguroGarantidor}
+                        onChange={(e) => setContrato({
+                          ...contrato,
+                          checklistEncerramento: { ...contrato.checklistEncerramento, baixaSeguroGarantidor: e.target.checked }
+                        })}
+                        className="rounded text-emerald-600 w-4 h-4"
+                      />
+                      <span>Baixa de Seguro Garantidor / Fiador</span>
+                    </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
