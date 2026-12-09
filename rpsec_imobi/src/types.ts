@@ -506,6 +506,17 @@ export interface ContratoLocacaoCompleto {
   anexos: AnexoArquivo[];
 }
 
+export interface PastaArquivoContrato {
+  id: string;
+  contratoId?: string | null;
+  numeroOrdem: string;
+  locatarioNome: string;
+  statusContrato: StatusContrato;
+  contratoExcluido?: boolean;
+  pastasDigitais: PastaDigital[];
+  anexos: AnexoArquivo[];
+}
+
 export interface DadosImobiliaria {
   nomeFantasia: string;
   creci: string;

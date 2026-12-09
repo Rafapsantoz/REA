@@ -1150,7 +1150,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
               )}
               <SessaoPastaDigital
                 contrato={contrato}
-                onChangeContrato={setContrato}
+                onChangeContrato={(atualizado) => setContrato(atualizado)}
                 rootLabel={`Contrato #${contrato.numeroOrdem}`}
                 breadcrumbPrefix={[{ label: 'Arquivo' }]}
               />

@@ -1,12 +1,16 @@
 import { supabase } from '../lib/supabase';
 import {
+  AnexoArquivo,
   CargoFuncao,
   Cliente,
   ContratoLocacaoCompleto,
   Corretor,
   DadosImobiliaria,
   Imovel,
+  PastaArquivoContrato,
+  PastaDigital,
   PerfilCargo,
+  StatusContrato,
   VisitaLead
 } from '../types';
 
@@ -86,6 +90,18 @@ export interface ContratoRow {
   checklist_encerramento: ContratoLocacaoCompleto['checklistEncerramento'];
   pastas_digitais?: ContratoLocacaoCompleto['pastasDigitais'];
   anexos: ContratoLocacaoCompleto['anexos'];
+}
+
+export interface PastaArquivoContratoRow {
+  id: string;
+  empresa_id: string;
+  contrato_id: string | null;
+  numero_ordem: string;
+  locatario_nome: string;
+  status_contrato: StatusContrato;
+  contrato_excluido: boolean;
+  pastas_digitais: PastaDigital[];
+  anexos: AnexoArquivo[];
 }
 
 export interface ImovelRow {
@@ -282,6 +298,33 @@ function mapContratoToRow(contrato: ContratoLocacaoCompleto): ContratoRow {
   };
 }
 
+function mapPastaArquivoFromRow(row: PastaArquivoContratoRow): PastaArquivoContrato {
+  return {
+    id: row.id,
+    contratoId: row.contrato_id,
+    numeroOrdem: row.numero_ordem,
+    locatarioNome: row.locatario_nome,
+    statusContrato: row.status_contrato,
+    contratoExcluido: Boolean(row.contrato_excluido),
+    pastasDigitais: row.pastas_digitais || [],
+    anexos: row.anexos || []
+  };
+}
+
+function mapPastaArquivoToRow(pasta: PastaArquivoContrato): PastaArquivoContratoRow {
+  return {
+    id: pasta.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    contrato_id: pasta.contratoId ?? pasta.id,
+    numero_ordem: pasta.numeroOrdem,
+    locatario_nome: pasta.locatarioNome,
+    status_contrato: pasta.statusContrato,
+    contrato_excluido: Boolean(pasta.contratoExcluido),
+    pastas_digitais: pasta.pastasDigitais || [],
+    anexos: pasta.anexos || []
+  };
+}
+
 function mapImovelFromRow(row: ImovelRow): Imovel {
   return {
     id: row.id,
@@ -352,6 +395,7 @@ export interface EstadoHomologacaoSupabase {
   cargos: CargoFuncao[];
   corretores: Corretor[];
   contratos: ContratoLocacaoCompleto[];
+  pastasArquivo: PastaArquivoContrato[];
   imoveis: Imovel[];
   clientes: Cliente[];
   visitas: VisitaLead[];
@@ -365,6 +409,7 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     cargosRes,
     corretoresRes,
     contratosRes,
+    pastasArquivoRes,
     imoveisRes,
     clientesRes,
     visitasRes
@@ -373,6 +418,7 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     supabase.from('cargos').select('nome, perfil').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
     supabase.from('corretores').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
     supabase.from('contratos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: false }),
+    supabase.from('pastas_arquivo_contratos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: false }),
     supabase.from('imoveis').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('id', { ascending: false }),
     supabase.from('clientes').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
     supabase.from('visitas').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true })
@@ -383,6 +429,7 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     cargosRes.error,
     corretoresRes.error,
     contratosRes.error,
+    pastasArquivoRes.error,
     imoveisRes.error,
     clientesRes.error,
     visitasRes.error
@@ -397,6 +444,7 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     cargos: (cargosRes.data || []).map((r) => ({ nome: r.nome, perfil: r.perfil as PerfilCargo })),
     corretores: (corretoresRes.data || []).map((r) => mapCorretorFromRow(r as CorretorRow)),
     contratos: (contratosRes.data || []).map((r) => mapContratoFromRow(r as ContratoRow)),
+    pastasArquivo: (pastasArquivoRes.data || []).map((r) => mapPastaArquivoFromRow(r as PastaArquivoContratoRow)),
     imoveis: (imoveisRes.data || []).map((r) => mapImovelFromRow(r as ImovelRow)),
     clientes: (clientesRes.data || []).map((r) => mapClienteFromRow(r as ClienteRow)),
     visitas: (visitasRes.data || []).map((r) => mapVisitaFromRow(r as VisitaRow))
@@ -483,6 +531,25 @@ export async function excluirContratoSupabase(id: string): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase
     .from('contratos')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function salvarPastaArquivoSupabase(pasta: PastaArquivoContrato): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('pastas_arquivo_contratos').upsert({
+    ...mapPastaArquivoToRow(pasta),
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+}
+
+export async function excluirPastaArquivoSupabase(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('pastas_arquivo_contratos')
     .delete()
     .eq('empresa_id', EMPRESA_ID_PADRAO)
     .eq('id', id);

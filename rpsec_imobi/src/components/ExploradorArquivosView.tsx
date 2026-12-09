@@ -10,20 +10,25 @@ import {
   FolderOpen,
   HardDrive,
   Search,
+  Trash2,
   X
 } from 'lucide-react';
-import { AnexoArquivo, ContratoLocacaoCompleto } from '../types';
+import { AnexoArquivo, ContratoLocacaoCompleto, PastaArquivoContrato } from '../types';
 import {
   corresponderTextoArquivo,
   descreverCaminhoPasta,
   isContratoFechado,
   ROOT_FOLDER_ID
 } from '../utils/buscaArquivos';
+import { ConfirmModal } from './ConfirmModal';
+import { useToast } from './Toast';
 import { SessaoPastaDigital } from './contrato/SessaoPastaDigital';
 
 interface ExploradorArquivosViewProps {
-  contratos: ContratoLocacaoCompleto[];
-  onUpdateContrato: (contratoAtualizado: ContratoLocacaoCompleto) => void;
+  pastasArquivo: PastaArquivoContrato[];
+  totalContratosSemPasta: number;
+  onUpdatePastaArquivo: (pastaAtualizada: PastaArquivoContrato) => void;
+  onDeletePastaArquivo: (pastaId: string) => void;
 }
 
 export function contratoPossuiPastaArquivo(c: ContratoLocacaoCompleto): boolean {
@@ -35,38 +40,41 @@ export function contratoPossuiPastaArquivo(c: ContratoLocacaoCompleto): boolean 
 }
 
 interface ResultadoArquivoMatch {
-  contrato: ContratoLocacaoCompleto;
+  pasta: PastaArquivoContrato;
   anexo: AnexoArquivo;
   pastaAlvoId: string;
   caminhoTexto: string;
 }
 
 interface ResultadoPastaMatch {
-  contrato: ContratoLocacaoCompleto;
+  pasta: PastaArquivoContrato;
   pastaId: string;
   nomePasta: string;
   caminhoTexto: string;
 }
 
 export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
-  contratos,
-  onUpdateContrato
+  pastasArquivo,
+  totalContratosSemPasta,
+  onUpdatePastaArquivo,
+  onDeletePastaArquivo
 }) => {
+  const { showToast } = useToast();
   // 'raiz' exibe o diretório principal "Arquivo"; 'arquivo' lista as pastas Contrato #X; 'contrato' abre o contrato escolhido
   const [nivel, setNivel] = useState<'raiz' | 'arquivo' | 'contrato'>('raiz');
   const [selecionado, setSelecionado] = useState<string | null>(null);
-  const [contratoIdAtivo, setContratoIdAtivo] = useState<string | null>(null);
+  const [pastaIdAtiva, setPastaIdAtiva] = useState<string | null>(null);
   const [subpastaInicialContrato, setSubpastaInicialContrato] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [previewAnexo, setPreviewAnexo] = useState<AnexoArquivo | null>(null);
+  const [pastaParaExcluir, setPastaParaExcluir] = useState<PastaArquivoContrato | null>(null);
 
-  const contratosComPasta = useMemo(() => {
-    return contratos
-      .filter(contratoPossuiPastaArquivo)
-      .sort((a, b) => Number(a.numeroOrdem || 0) - Number(b.numeroOrdem || 0));
-  }, [contratos]);
+  const pastasOrdenadas = useMemo(() => {
+    return [...pastasArquivo].sort(
+      (a, b) => Number(a.numeroOrdem || 0) - Number(b.numeroOrdem || 0)
+    );
+  }, [pastasArquivo]);
 
-  const contratosSemPasta = contratos.length - contratosComPasta.length;
   const emBuscaGlobal = busca.trim().length > 0 && nivel !== 'contrato';
 
   // Busca inteligente por nome de arquivo (com match flexível de texto) + pastas/contratos
@@ -78,26 +86,26 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
     const arqLista: ResultadoArquivoMatch[] = [];
     const pastaLista: ResultadoPastaMatch[] = [];
 
-    for (const c of contratosComPasta) {
-      const pastasContrato = c.pastasDigitais || [];
-      const pastaIdsSet = new Set(pastasContrato.map((p) => p.id));
-      const rootLabel = `Contrato #${c.numeroOrdem}`;
-      const textoContrato = `${rootLabel} ${c.locatario?.nome || ''} ${c.locador?.nome || ''} ${c.imovelEndereco || ''}`;
+    for (const pastaContrato of pastasOrdenadas) {
+      const pastasInternas = pastaContrato.pastasDigitais || [];
+      const pastaIdsSet = new Set(pastasInternas.map((p) => p.id));
+      const rootLabel = `Contrato #${pastaContrato.numeroOrdem}`;
+      const textoContrato = `${rootLabel} ${pastaContrato.locatarioNome || ''}`;
 
       if (corresponderTextoArquivo(textoContrato, busca)) {
         pastaLista.push({
-          contrato: c,
+          pasta: pastaContrato,
           pastaId: ROOT_FOLDER_ID,
           nomePasta: rootLabel,
           caminhoTexto: `Arquivo > ${rootLabel}`
         });
       }
 
-      for (const p of pastasContrato) {
+      for (const p of pastasInternas) {
         if (corresponderTextoArquivo(p.nome, busca)) {
-          const caminho = descreverCaminhoPasta(p.id, pastasContrato, rootLabel);
+          const caminho = descreverCaminhoPasta(p.id, pastasInternas, rootLabel);
           pastaLista.push({
-            contrato: c,
+            pasta: pastaContrato,
             pastaId: p.id,
             nomePasta: p.nome,
             caminhoTexto: `Arquivo > ${caminho.join(' > ')}`
@@ -105,13 +113,13 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
         }
       }
 
-      for (const anx of c.anexos) {
+      for (const anx of pastaContrato.anexos) {
         if (corresponderTextoArquivo(anx.nome, busca)) {
           const pastaAlvoId =
             anx.pastaId && pastaIdsSet.has(anx.pastaId) ? anx.pastaId : ROOT_FOLDER_ID;
-          const caminho = descreverCaminhoPasta(pastaAlvoId, pastasContrato, rootLabel);
+          const caminho = descreverCaminhoPasta(pastaAlvoId, pastasInternas, rootLabel);
           arqLista.push({
-            contrato: c,
+            pasta: pastaContrato,
             anexo: anx,
             pastaAlvoId,
             caminhoTexto: `Arquivo > ${caminho.join(' > ')}`
@@ -121,25 +129,38 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
     }
 
     return { arquivosMatch: arqLista, pastasMatch: pastaLista };
-  }, [emBuscaGlobal, contratosComPasta, busca]);
+  }, [emBuscaGlobal, pastasOrdenadas, busca]);
 
-  const contratoAtivo = useMemo(
-    () => contratosComPasta.find((c) => c.id === contratoIdAtivo) || null,
-    [contratosComPasta, contratoIdAtivo]
+  const pastaAtiva = useMemo(
+    () => pastasOrdenadas.find((p) => p.id === pastaIdAtiva) || null,
+    [pastasOrdenadas, pastaIdAtiva]
   );
 
   const abrirDiretorioArquivo = () => {
     setNivel('arquivo');
-    setContratoIdAtivo(null);
+    setPastaIdAtiva(null);
     setSubpastaInicialContrato(null);
     setSelecionado(null);
   };
 
   const abrirPastaContrato = (id: string, subpastaId: string | null = null) => {
-    setContratoIdAtivo(id);
+    setPastaIdAtiva(id);
     setSubpastaInicialContrato(subpastaId);
     setNivel('contrato');
     setSelecionado(id);
+  };
+
+  const confirmarExclusaoPasta = () => {
+    if (!pastaParaExcluir) return;
+    const numero = pastaParaExcluir.numeroOrdem;
+    const excluindoAtiva = pastaParaExcluir.id === pastaIdAtiva;
+    onDeletePastaArquivo(pastaParaExcluir.id);
+    setPastaParaExcluir(null);
+    if (selecionado === pastaParaExcluir.id) setSelecionado(null);
+    if (excluindoAtiva) {
+      abrirDiretorioArquivo();
+    }
+    showToast(`Diretório "Contrato #${numero}" excluído permanentemente.`, 'info');
   };
 
   return (
@@ -181,29 +202,67 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
 
       {/* Container Principal estilo Computador */}
       <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 sm:p-5 space-y-4">
-        {nivel === 'contrato' && contratoAtivo ? (
-          <SessaoPastaDigital
-            contrato={contratoAtivo}
-            onChangeContrato={onUpdateContrato}
-            rootLabel={`Contrato #${contratoAtivo.numeroOrdem}`}
-            initialFolderId={subpastaInicialContrato}
-            breadcrumbPrefix={[
-              {
-                label: 'Computador',
-                onClick: () => {
-                  setNivel('raiz');
-                  setContratoIdAtivo(null);
-                  setSubpastaInicialContrato(null);
-                  setSelecionado(null);
+        {nivel === 'contrato' && pastaAtiva ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2DFD7] dark:border-[#252B37]">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-[#141619] dark:text-white">
+                  Contrato #{pastaAtiva.numeroOrdem}
+                </span>
+                {pastaAtiva.locatarioNome && (
+                  <span className="text-[#525866] dark:text-slate-400">
+                    • {pastaAtiva.locatarioNome}
+                  </span>
+                )}
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                    isContratoFechado(pastaAtiva)
+                      ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
+                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+                  }`}
+                >
+                  {isContratoFechado(pastaAtiva) ? 'Fechado' : 'Em aberto'}
+                </span>
+                {pastaAtiva.contratoExcluido && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    Contrato excluído
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPastaParaExcluir(pastaAtiva)}
+                className="px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir diretório</span>
+              </button>
+            </div>
+
+            <SessaoPastaDigital
+              contrato={pastaAtiva}
+              onChangeContrato={onUpdatePastaArquivo}
+              rootLabel={`Contrato #${pastaAtiva.numeroOrdem}`}
+              initialFolderId={subpastaInicialContrato}
+              breadcrumbPrefix={[
+                {
+                  label: 'Computador',
+                  onClick: () => {
+                    setNivel('raiz');
+                    setPastaIdAtiva(null);
+                    setSubpastaInicialContrato(null);
+                    setSelecionado(null);
+                  }
+                },
+                {
+                  label: 'Arquivo',
+                  onClick: abrirDiretorioArquivo
                 }
-              },
-              {
-                label: 'Arquivo',
-                onClick: abrirDiretorioArquivo
-              }
-            ]}
-            onVoltarAcimaDaRaiz={abrirDiretorioArquivo}
-          />
+              ]}
+              onVoltarAcimaDaRaiz={abrirDiretorioArquivo}
+            />
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Árvore lateral esquerda */}
@@ -229,34 +288,44 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                   <span className="truncate">Arquivo</span>
                 </div>
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] tabular-nums">
-                  {contratosComPasta.length}
+                  {pastasOrdenadas.length}
                 </span>
               </div>
 
               <div className="pl-4 space-y-0.5">
-                {contratosComPasta.map((c) => {
-                  const fechado = isContratoFechado(c);
+                {pastasOrdenadas.map((pastaItem) => {
+                  const fechado = isContratoFechado(pastaItem);
                   return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => abrirPastaContrato(c.id)}
-                      className="w-full flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg text-xs text-left text-[#525866] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <Folder
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            fechado
-                              ? 'text-red-600 dark:text-red-400 fill-red-500/20'
-                              : 'text-emerald-600 dark:text-emerald-400 fill-emerald-500/20'
-                          }`}
-                        />
-                        <span className="truncate font-medium">Contrato #{c.numeroOrdem}</span>
-                      </span>
-                      <span className="text-[10px] tabular-nums text-slate-400">
-                        {c.anexos.length}
-                      </span>
-                    </button>
+                    <div key={pastaItem.id} className="group flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => abrirPastaContrato(pastaItem.id)}
+                        className="flex-1 min-w-0 flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg text-xs text-left text-[#525866] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Folder
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              fechado
+                                ? 'text-red-600 dark:text-red-400 fill-red-500/20'
+                                : 'text-emerald-600 dark:text-emerald-400 fill-emerald-500/20'
+                            }`}
+                          />
+                          <span className="truncate font-medium">Contrato #{pastaItem.numeroOrdem}</span>
+                        </span>
+                        <span className="text-[10px] tabular-nums text-slate-400">
+                          {pastaItem.anexos.length}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPastaParaExcluir(pastaItem)}
+                        title={`Excluir pasta Contrato #${pastaItem.numeroOrdem}`}
+                        aria-label={`Excluir diretório Contrato #${pastaItem.numeroOrdem}`}
+                        className="p-1 rounded text-slate-400 hover:text-red-600 dark:hover:text-red-400 opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -352,12 +421,12 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                         Documentos encontrados ({arquivosMatch.length})
                       </span>
-                      {arquivosMatch.map(({ contrato, anexo, pastaAlvoId, caminhoTexto }) => {
+                      {arquivosMatch.map(({ pasta, anexo, pastaAlvoId, caminhoTexto }) => {
                         const ehImagem = Boolean(anexo.tipoMime?.startsWith('image/'));
-                        const fechado = isContratoFechado(contrato);
+                        const fechado = isContratoFechado(pasta);
                         return (
                           <div
-                            key={`${contrato.id}_${anexo.id}`}
+                            key={`${pasta.id}_${anexo.id}`}
                             className="p-3 bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl flex flex-wrap items-center justify-between gap-2.5"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -378,6 +447,11 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                                   >
                                     {fechado ? 'Fechado' : 'Em aberto'}
                                   </span>
+                                  {pasta.contratoExcluido && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0">
+                                      Contrato excluído
+                                    </span>
+                                  )}
                                 </div>
                                 <span className="text-[11px] text-[#525866] dark:text-slate-400 truncate block">
                                   {caminhoTexto} • {anexo.tamanho}
@@ -388,7 +462,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => abrirPastaContrato(contrato.id, pastaAlvoId)}
+                                onClick={() => abrirPastaContrato(pasta.id, pastaAlvoId)}
                                 className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#1C212B] hover:bg-[#B91C1C] hover:text-white text-[11px] font-semibold text-[#141619] dark:text-slate-200 transition-colors cursor-pointer"
                               >
                                 Abrir pasta
@@ -430,12 +504,12 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {pastasMatch.map((item) => {
-                          const fechado = isContratoFechado(item.contrato);
+                          const fechado = isContratoFechado(item.pasta);
                           return (
                             <button
-                              key={`${item.contrato.id}_${item.pastaId}`}
+                              key={`${item.pasta.id}_${item.pastaId}`}
                               type="button"
-                              onClick={() => abrirPastaContrato(item.contrato.id, item.pastaId)}
+                              onClick={() => abrirPastaContrato(item.pasta.id, item.pastaId)}
                               className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
                                 fechado
                                   ? 'bg-red-50/40 dark:bg-red-950/20 border-red-300/80 dark:border-red-900/70 hover:border-red-500'
@@ -459,15 +533,22 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                                   </span>
                                 </div>
                               </div>
-                              <span
-                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
-                                  fechado
-                                    ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
-                                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
-                                }`}
-                              >
-                                {fechado ? 'Fechado' : 'Em aberto'}
-                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                                    fechado
+                                      ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
+                                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {fechado ? 'Fechado' : 'Em aberto'}
+                                </span>
+                                {item.pasta.contratoExcluido && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0">
+                                    Contrato excluído
+                                  </span>
+                                )}
+                              </div>
                             </button>
                           );
                         })}
@@ -517,8 +598,8 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                                 Arquivo
                               </span>
                               <span className="text-[11px] text-[#525866] dark:text-slate-400 block tabular-nums">
-                                {contratosComPasta.length}{' '}
-                                {contratosComPasta.length === 1 ? 'contrato' : 'contratos'}
+                                {pastasOrdenadas.length}{' '}
+                                {pastasOrdenadas.length === 1 ? 'contrato' : 'contratos'}
                               </span>
                             </div>
                           </div>
@@ -544,7 +625,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                   {/* Nível 2: Pastas de Contratos dentro de "Arquivo" */}
                   {nivel === 'arquivo' && (
                     <div className="space-y-4">
-                      {contratosComPasta.length === 0 ? (
+                      {pastasOrdenadas.length === 0 ? (
                         <div className="border-2 border-dashed border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-8 text-center space-y-2">
                           <Folder className="w-8 h-8 text-amber-500/70 mx-auto" />
                           <p className="text-sm font-semibold text-[#141619] dark:text-white">
@@ -556,24 +637,24 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                          {contratosComPasta.map((c) => {
-                            const subpastasCount = (c.pastasDigitais || []).length;
-                            const arquivosCount = c.anexos.length;
-                            const isSel = selecionado === c.id;
-                            const fechado = isContratoFechado(c);
+                          {pastasOrdenadas.map((pastaItem) => {
+                            const subpastasCount = (pastaItem.pastasDigitais || []).length;
+                            const arquivosCount = pastaItem.anexos.length;
+                            const isSel = selecionado === pastaItem.id;
+                            const fechado = isContratoFechado(pastaItem);
 
                             return (
                               <div
-                                key={c.id}
+                                key={pastaItem.id}
                                 role="button"
                                 tabIndex={0}
                                 data-contrato-status={fechado ? 'fechado' : 'aberto'}
-                                onClick={() => setSelecionado(c.id)}
-                                onDoubleClick={() => abrirPastaContrato(c.id)}
+                                onClick={() => setSelecionado(pastaItem.id)}
+                                onDoubleClick={() => abrirPastaContrato(pastaItem.id)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    abrirPastaContrato(c.id);
+                                    abrirPastaContrato(pastaItem.id);
                                   }
                                 }}
                                 className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-2.5 ${
@@ -597,22 +678,44 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                                     />
                                     <div className="min-w-0">
                                       <span className="text-xs sm:text-sm font-bold text-[#141619] dark:text-white block truncate">
-                                        Contrato #{c.numeroOrdem}
+                                        Contrato #{pastaItem.numeroOrdem}
                                       </span>
                                       <span className="text-[11px] text-[#525866] dark:text-slate-400 block truncate">
-                                        {c.locatario?.nome || 'Sem locatário'}
+                                        {pastaItem.locatarioNome || 'Sem locatário'}
                                       </span>
                                     </div>
                                   </div>
-                                  <span
-                                    className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
-                                      fechado
-                                        ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
-                                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
-                                    }`}
-                                  >
-                                    {fechado ? 'Fechado' : 'Em aberto'}
-                                  </span>
+                                  <div className="flex flex-col items-end gap-1 shrink-0">
+                                    <div className="flex items-center gap-1">
+                                      <span
+                                        className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                          fechado
+                                            ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+                                        }`}
+                                      >
+                                        {fechado ? 'Fechado' : 'Em aberto'}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPastaParaExcluir(pastaItem);
+                                        }}
+                                        onDoubleClick={(e) => e.stopPropagation()}
+                                        title={`Excluir diretório Contrato #${pastaItem.numeroOrdem}`}
+                                        aria-label={`Excluir diretório Contrato #${pastaItem.numeroOrdem}`}
+                                        className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-950/80 dark:hover:text-red-300 transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                    {pastaItem.contratoExcluido && (
+                                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                        Contrato excluído
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
 
                                 <div className="flex items-center justify-between text-[10px] text-[#525866] dark:text-slate-400 pt-1.5 border-t border-black/5 dark:border-white/5 tabular-nums">
@@ -625,9 +728,9 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                         </div>
                       )}
 
-                      {contratosSemPasta > 0 && (
+                      {totalContratosSemPasta > 0 && (
                         <p className="text-[11px] text-[#525866] dark:text-slate-400">
-                          {contratosSemPasta} contrato(s) aguardando o primeiro salvamento no checklist para gerar a pasta em <strong>Arquivo</strong>.
+                          {totalContratosSemPasta} contrato(s) aguardando o primeiro salvamento no checklist para gerar a pasta em <strong>Arquivo</strong>.
                         </p>
                       )}
                     </div>
@@ -687,6 +790,26 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
           </div>
         </div>
       )}
+      {/* Confirmação de exclusão permanente do diretório */}
+      <ConfirmModal
+        isOpen={Boolean(pastaParaExcluir)}
+        onClose={() => setPastaParaExcluir(null)}
+        onConfirm={confirmarExclusaoPasta}
+        title="Excluir diretório permanentemente"
+        itemName={
+          pastaParaExcluir
+            ? `Contrato #${pastaParaExcluir.numeroOrdem}${pastaParaExcluir.locatarioNome ? ` — ${pastaParaExcluir.locatarioNome}` : ''}`
+            : undefined
+        }
+        message={
+          pastaParaExcluir
+            ? `Tem certeza que deseja excluir o diretório "Contrato #${pastaParaExcluir.numeroOrdem}" junto com todas as suas subpastas e documentos? Não será possível recuperar os arquivos após a exclusão.`
+            : ''
+        }
+        confirmText="Excluir permanentemente"
+        cancelText="Cancelar"
+        variant="danger"
+      />
     </div>
   );
 };

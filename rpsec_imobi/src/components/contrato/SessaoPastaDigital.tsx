@@ -17,7 +17,7 @@ import {
   UploadCloud,
   X
 } from 'lucide-react';
-import { AnexoArquivo, ContratoLocacaoCompleto, PastaDigital } from '../../types';
+import { AnexoArquivo, PastaDigital } from '../../types';
 import {
   corresponderTextoArquivo,
   descreverCaminhoPasta,
@@ -25,9 +25,16 @@ import {
 } from '../../utils/buscaArquivos';
 import { useToast } from '../Toast';
 
-interface SessaoPastaDigitalProps {
-  contrato: ContratoLocacaoCompleto;
-  onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+export interface PastaDigitalContainer {
+  id: string;
+  numeroOrdem: string;
+  pastasDigitais?: PastaDigital[];
+  anexos: AnexoArquivo[];
+}
+
+interface SessaoPastaDigitalProps<T extends PastaDigitalContainer> {
+  contrato: T;
+  onChangeContrato: (atualizado: T) => void;
   rootLabel?: string;
   breadcrumbPrefix?: Array<{ label: string; onClick?: () => void }>;
   onVoltarAcimaDaRaiz?: () => void;
@@ -58,14 +65,14 @@ function coletarSubarvoreIds(pastaId: string, pastas: PastaDigital[]): Set<strin
   return ids;
 }
 
-export const SessaoPastaDigital: React.FC<SessaoPastaDigitalProps> = ({
+export function SessaoPastaDigital<T extends PastaDigitalContainer>({
   contrato,
   onChangeContrato,
   rootLabel = 'Arquivo',
   breadcrumbPrefix = [],
   onVoltarAcimaDaRaiz,
   initialFolderId
-}) => {
+}: SessaoPastaDigitalProps<T>) {
   const { showToast } = useToast();
   const pastas = useMemo(() => contrato.pastasDigitais || [], [contrato.pastasDigitais]);
   const pastaIdsExistentes = useMemo(() => new Set(pastas.map((p) => p.id)), [pastas]);

@@ -1,9 +1,11 @@
-import { ContratoLocacaoCompleto, PastaDigital } from '../types';
+import { PastaDigital, StatusContrato } from '../types';
 
 export const ROOT_FOLDER_ID = 'root_arquivo';
 
-export function isContratoFechado(contrato: ContratoLocacaoCompleto): boolean {
-  return contrato.status === 'encerrado';
+export function isContratoFechado(
+  item: { status?: StatusContrato; statusContrato?: StatusContrato }
+): boolean {
+  return (item.status ?? item.statusContrato) === 'encerrado';
 }
 
 export function normalizarTextoBusca(valor: string): string {

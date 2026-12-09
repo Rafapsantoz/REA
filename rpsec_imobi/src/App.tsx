@@ -14,6 +14,7 @@ import {
   Corretor,
   DadosImobiliaria,
   Imovel,
+  PastaArquivoContrato,
   PerfilCargo,
   VisitaLead
 } from './types';
@@ -25,11 +26,13 @@ import {
   carregarDadosHomologacao,
   excluirContratoSupabase,
   excluirCorretorSupabase,
+  excluirPastaArquivoSupabase,
   obterVinculoUsuarioEmpresa,
   removerCargoSupabase,
   salvarContratoSupabase,
   salvarCorretorSupabase,
-  salvarEmpresaSupabase
+  salvarEmpresaSupabase,
+  salvarPastaArquivoSupabase
 } from './services/imobiRepository';
 
 const DEFAULT_DADOS_EMPRESA: DadosImobiliaria = {
@@ -49,6 +52,19 @@ interface UsuarioSessao {
   email: string;
   cargo: string;
   avatar: string;
+}
+
+function contratoParaPastaArquivo(contrato: ContratoLocacaoCompleto): PastaArquivoContrato {
+  return {
+    id: contrato.id,
+    contratoId: contrato.id,
+    numeroOrdem: contrato.numeroOrdem,
+    locatarioNome: contrato.locatario?.nome || '',
+    statusContrato: contrato.status,
+    contratoExcluido: false,
+    pastasDigitais: contrato.pastasDigitais || [],
+    anexos: contrato.anexos || []
+  };
 }
 
 function AppConteudo() {
@@ -88,6 +104,19 @@ function AppConteudo() {
       }
     }
     return INITIAL_CONTRATOS;
+  });
+
+  const [pastasArquivo, setPastasArquivo] = useState<PastaArquivoContrato[]>(() => {
+    if (isSupabaseConfigured) return [];
+    const saved = localStorage.getItem('rpsec_imobi_pastas_arquivo');
+    if (saved !== null) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Falha ao restaurar pastas de arquivo:', e);
+      }
+    }
+    return contratos.filter(contratoPossuiPastaArquivo).map(contratoParaPastaArquivo);
   });
 
   const [currentTab, setCurrentTab] = useState<'contratos' | 'arquivos' | 'admin'>('contratos');
@@ -141,6 +170,10 @@ function AppConteudo() {
   }, [contratos]);
 
   useEffect(() => {
+    localStorage.setItem('rpsec_imobi_pastas_arquivo', JSON.stringify(pastasArquivo));
+  }, [pastasArquivo]);
+
+  useEffect(() => {
     localStorage.setItem('rpsec_imobi_corretores', JSON.stringify(corretores));
   }, [corretores]);
 
@@ -167,6 +200,20 @@ function AppConteudo() {
       if (dados.cargos.length > 0) setCargos(dados.cargos);
       if (dados.corretores.length > 0) setCorretores(dados.corretores);
       setContratos(dados.contratos);
+
+      const mapaPastas = new Map<string, PastaArquivoContrato>();
+      for (const pasta of dados.pastasArquivo) {
+        mapaPastas.set(pasta.id, pasta);
+      }
+      for (const contrato of dados.contratos) {
+        if (contratoPossuiPastaArquivo(contrato) && !mapaPastas.has(contrato.id)) {
+          const novaPasta = contratoParaPastaArquivo(contrato);
+          mapaPastas.set(contrato.id, novaPasta);
+          salvarPastaArquivoSupabase(novaPasta).catch(console.error);
+        }
+      }
+      setPastasArquivo(Array.from(mapaPastas.values()));
+
       setImoveis(dados.imoveis);
       setClientes(dados.clientes);
       setVisitas(dados.visitas);
@@ -262,16 +309,93 @@ function AppConteudo() {
   const handleUpdateContrato = (contratoAtualizado: ContratoLocacaoCompleto) => {
     setContratos(prev => prev.map(c => c.id === contratoAtualizado.id ? contratoAtualizado : c));
     persistirNaNuvem(salvarContratoSupabase(contratoAtualizado), `contrato nº ${contratoAtualizado.numeroOrdem}`);
+
+    if (contratoPossuiPastaArquivo(contratoAtualizado)) {
+      const pastaSync = contratoParaPastaArquivo(contratoAtualizado);
+      setPastasArquivo(prev => {
+        const existe = prev.some(p => p.id === pastaSync.id);
+        return existe ? prev.map(p => (p.id === pastaSync.id ? pastaSync : p)) : [pastaSync, ...prev];
+      });
+      persistirNaNuvem(salvarPastaArquivoSupabase(pastaSync), `pasta Contrato #${contratoAtualizado.numeroOrdem}`);
+    }
   };
 
   const handleAddContrato = (novoContrato: ContratoLocacaoCompleto) => {
     setContratos(prev => [novoContrato, ...prev]);
     persistirNaNuvem(salvarContratoSupabase(novoContrato), `novo contrato nº ${novoContrato.numeroOrdem}`);
+
+    if (contratoPossuiPastaArquivo(novoContrato)) {
+      const novaPasta = contratoParaPastaArquivo(novoContrato);
+      setPastasArquivo(prev => [novaPasta, ...prev.filter(p => p.id !== novaPasta.id)]);
+      persistirNaNuvem(salvarPastaArquivoSupabase(novaPasta), `pasta Contrato #${novoContrato.numeroOrdem}`);
+    }
   };
 
   const handleDeleteContrato = (id: string) => {
+    const pastaAtual = pastasArquivo.find(p => p.id === id || p.contratoId === id);
+    const contratoAlvo = contratos.find(c => c.id === id);
+
     setContratos(prev => prev.filter(c => c.id !== id));
     persistirNaNuvem(excluirContratoSupabase(id), 'exclusão do contrato');
+
+    // Excluir o contrato NÃO exclui sua pasta em Arquivo; mantém os documentos preservados
+    const basePasta =
+      pastaAtual ||
+      (contratoAlvo && contratoPossuiPastaArquivo(contratoAlvo) ? contratoParaPastaArquivo(contratoAlvo) : null);
+    if (basePasta) {
+      const pastaPreservada: PastaArquivoContrato = {
+        ...basePasta,
+        contratoId: null,
+        contratoExcluido: true
+      };
+      setPastasArquivo(prev => {
+        const existe = prev.some(p => p.id === pastaPreservada.id);
+        return existe ? prev.map(p => (p.id === pastaPreservada.id ? pastaPreservada : p)) : [pastaPreservada, ...prev];
+      });
+      persistirNaNuvem(salvarPastaArquivoSupabase(pastaPreservada), `preservação da pasta Contrato #${pastaPreservada.numeroOrdem}`);
+    }
+  };
+
+  const handleUpdatePastaArquivo = (pastaAtualizada: PastaArquivoContrato) => {
+    setPastasArquivo(prev => prev.map(p => (p.id === pastaAtualizada.id ? pastaAtualizada : p)));
+    persistirNaNuvem(salvarPastaArquivoSupabase(pastaAtualizada), `pasta Contrato #${pastaAtualizada.numeroOrdem}`);
+
+    const contratoVinculado = contratos.find(
+      c => c.id === pastaAtualizada.id || (pastaAtualizada.contratoId && c.id === pastaAtualizada.contratoId)
+    );
+    if (contratoVinculado) {
+      const contratoSync: ContratoLocacaoCompleto = {
+        ...contratoVinculado,
+        pastasDigitais: pastaAtualizada.pastasDigitais,
+        anexos: pastaAtualizada.anexos,
+        checklistAbertura: {
+          ...contratoVinculado.checklistAbertura,
+          pastaArquivoCriada: true
+        }
+      };
+      setContratos(prev => prev.map(c => (c.id === contratoSync.id ? contratoSync : c)));
+      persistirNaNuvem(salvarContratoSupabase(contratoSync), `contrato nº ${contratoSync.numeroOrdem}`);
+    }
+  };
+
+  const handleDeletePastaArquivo = (pastaId: string) => {
+    setPastasArquivo(prev => prev.filter(p => p.id !== pastaId));
+    persistirNaNuvem(excluirPastaArquivoSupabase(pastaId), 'exclusão permanente do diretório');
+
+    const contratoVinculado = contratos.find(c => c.id === pastaId);
+    if (contratoVinculado) {
+      const contratoLimpo: ContratoLocacaoCompleto = {
+        ...contratoVinculado,
+        pastasDigitais: [],
+        anexos: [],
+        checklistAbertura: {
+          ...contratoVinculado.checklistAbertura,
+          pastaArquivoCriada: false
+        }
+      };
+      setContratos(prev => prev.map(c => (c.id === contratoLimpo.id ? contratoLimpo : c)));
+      persistirNaNuvem(salvarContratoSupabase(contratoLimpo), `atualização do contrato nº ${contratoLimpo.numeroOrdem}`);
+    }
   };
 
   const handleAddCorretor = (novo: Corretor) => {
@@ -330,7 +454,7 @@ function AppConteudo() {
         currentTab={currentTab}
         onTabChange={setCurrentTab}
         totalCorretores={corretores.length}
-        totalPastasArquivo={contratos.filter(contratoPossuiPastaArquivo).length}
+        totalPastasArquivo={pastasArquivo.length}
         usuarioLogado={usuarioLogado}
         onLogout={handleLogout}
         dadosEmpresa={dadosEmpresa}
@@ -363,8 +487,10 @@ function AppConteudo() {
 
         {currentTab === 'arquivos' && (
           <ExploradorArquivosView
-            contratos={contratos}
-            onUpdateContrato={handleUpdateContrato}
+            pastasArquivo={pastasArquivo}
+            totalContratosSemPasta={contratos.filter(c => !pastasArquivo.some(p => p.id === c.id) && !contratoPossuiPastaArquivo(c)).length}
+            onUpdatePastaArquivo={handleUpdatePastaArquivo}
+            onDeletePastaArquivo={handleDeletePastaArquivo}
           />
         )}
 
