@@ -49,3 +49,6 @@ rpsec_ddtank/data/*.png
 Thumbs.db
 .vscode/
 .idea/
+
+# Repositório independente da v2 (ERP Imobi)
+rpsec_imobi_v2/
