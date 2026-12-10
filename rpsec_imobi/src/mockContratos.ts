@@ -1,4 +1,5 @@
 import { ContratoLocacaoCompleto } from './types';
+import { exigeNotaPromissoria, obterTiposGarantiaAtivos } from './utils/garantias';
 
 export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
   // 1. CONTRATO Nº 85 (REAL DO CLIENTE - MARISTELA GALVANI / SIMONE GONÇALVES)
@@ -564,11 +565,10 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   const pendencias: string[] = [];
   let concluidos = 0;
 
-  const tiposAtivos = c.tiposGarantidor && c.tiposGarantidor.length > 0
-    ? c.tiposGarantidor
-    : (c.tipoGarantidor ? [c.tipoGarantidor] : []);
+  const tiposAtivos = obterTiposGarantiaAtivos(c);
   const temSeguroFianca = tiposAtivos.includes('seguro_fianca');
-  const total = temSeguroFianca ? 18 : 17;
+  const precisaNotaPromissoria = exigeNotaPromissoria(c);
+  const total = 17 + (temSeguroFianca ? 1 : 0) + (precisaNotaPromissoria ? 1 : 0);
 
   // 1. Doc Locador
   if (c.docLocador) concluidos++; else pendencias.push("Doc. do Locador/Proprietário");
@@ -589,6 +589,12 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
     return det ? det.conferido : c.analiseGarantidor;
   });
   if (garantiasOk) concluidos++; else pendencias.push("Informação e Conferência do(s) Garantidor(es)");
+
+  // Condicional: Nota Promissória (somente quando Fiador ou Garantidor Manoel Jerônimo)
+  if (precisaNotaPromissoria) {
+    if (c.notaPromissoriaPreenchida && c.notaPromissoriaAssinada) concluidos++;
+    else pendencias.push("Nota Promissória (Preenchida e Assinada)");
+  }
 
   // Condicional: Informações da Seguradora (somente quando Seguro Fiança está selecionado)
   if (temSeguroFianca) {

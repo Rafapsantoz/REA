@@ -136,7 +136,7 @@ export interface TransferenciaUtilidade {
   observacoes: string;
 }
 
-export type TipoGarantiaPermitida = 'caucao' | 'capitalizacao' | 'seguro_fianca' | 'fiador';
+export type TipoGarantiaPermitida = 'caucao' | 'capitalizacao' | 'seguro_fianca' | 'fiador' | 'manoel_jeronimo';
 
 export interface GarantidorDetalhe {
   quem: string;
@@ -210,6 +210,9 @@ export interface ChecklistAbertura {
 
   notaPromissoriaPreenchida: boolean;
   notaPromissoriaAssinada: boolean;
+  notaPromissoriaValor?: number;
+  notaPromissoriaQtdVencimento?: string;
+  notaPromissoriaObs?: string;
 
   // Bloco 5: Água e Luz
   transferenciaAgua: TransferenciaUtilidade;

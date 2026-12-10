@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { X, FileText, CheckCircle2, Building, Calculator, Users, Shield, Plus, Trash2, Heart, Mail, Check } from 'lucide-react';
 import { ContratoLocacaoCompleto, Imovel, Cliente, Corretor, TipoPessoa, TipoGarantiaPermitida } from '../types';
+import { TIPOS_GARANTIA_OPCOES } from '../utils/garantias';
 import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores';
 import { maskCpf, maskCnpj, maskTelefone, checarEmail, checarTelefone } from '../utils/masks';
 import { calcularComissaoCorretor, calcularComposicaoAluguel } from '../utils/comissoes';
@@ -524,7 +525,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         tiposGarantidor: tiposGarantidor,
         garantidoresDetalhes: tiposGarantidor.reduce((acc, tipo) => {
           acc[tipo] = {
-            quem: '',
+            quem: tipo === 'manoel_jeronimo' ? 'Manoel Jerônimo Imóveis' : '',
             valor: tipo === 'caucao' ? aluguelValor * 3 : 0,
             cpf: '',
             telefone: '',
@@ -547,6 +548,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         seguroIncendioObs: '',
         notaPromissoriaPreenchida: false,
         notaPromissoriaAssinada: false,
+        notaPromissoriaValor: 0,
+        notaPromissoriaQtdVencimento: '',
+        notaPromissoriaObs: '',
         transferenciaAgua: {
           procuracaoPreenchida: false,
           elaboracaoProcuracao: false,
@@ -1377,15 +1381,8 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: 'caucao', label: 'Caução' },
-                    { id: 'capitalizacao', label: 'Capitalização' },
-                    { id: 'seguro_fianca', label: 'Seguro Fiança' },
-                    { id: 'fiador', label: 'Fiador Tradicional' }
-                  ] as const
-                ).map((g) => {
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {TIPOS_GARANTIA_OPCOES.map((g) => {
                   const ativo = tiposGarantidor.includes(g.id);
                   return (
                     <button
