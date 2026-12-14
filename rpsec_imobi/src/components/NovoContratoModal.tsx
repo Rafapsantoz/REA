@@ -1235,9 +1235,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                <div>
-                  <label className="text-xs font-medium text-[#525866] dark:text-slate-300 block mb-1">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-stretch">
+                <div className="flex flex-col justify-between gap-1">
+                  <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-300 whitespace-nowrap">
                     Aluguel base (R$) *
                   </label>
                   <input
@@ -1251,8 +1251,8 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                <div className="flex flex-col justify-between gap-1">
+                  <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     Condomínio (R$)
                   </label>
                   <input
@@ -1265,8 +1265,8 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                <div className="flex flex-col justify-between gap-1">
+                  <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     IPTU (R$)
                   </label>
                   <input
@@ -1279,8 +1279,8 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">
+                <div className="flex flex-col justify-between gap-1">
+                  <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     Diversos (R$)
                   </label>
                   <input
@@ -1293,13 +1293,13 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
-                    <span>Débito (R$)</span>
+                <div className="flex flex-col justify-between gap-1">
+                  <div className="min-h-[24px] flex items-center justify-between gap-1 text-xs text-[#525866] dark:text-slate-400">
+                    <span className="whitespace-nowrap">Débito (R$)</span>
                     <button
                       type="button"
                       onClick={() => setTipoDebito(prev => prev === 'acrescentar' ? 'descontar' : 'acrescentar')}
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] cursor-pointer"
+                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] cursor-pointer whitespace-nowrap"
                     >
                       {tipoDebito === 'acrescentar' ? '+ Somar' : '- Abater'}
                     </button>
@@ -1316,12 +1316,12 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
-                    <span>Taxa boleto</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch">
+                <div className="flex flex-col justify-between gap-1">
+                  <div className="min-h-[26px] flex items-center justify-between gap-2 text-xs text-[#525866] dark:text-slate-400">
+                    <span className="whitespace-nowrap">Taxa boleto</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-semibold tabular-nums whitespace-nowrap">
                         = R$ {resumoAluguel.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                       <div className="inline-flex rounded bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] p-0.5">
@@ -1361,10 +1361,10 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
-                    <span>1ª locação (Pag. Locação %)</span>
-                    <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                <div className="flex flex-col justify-between gap-1">
+                  <div className="min-h-[26px] flex items-center justify-between gap-2 text-xs text-[#525866] dark:text-slate-400">
+                    <span className="whitespace-nowrap">Percentual 1° locação</span>
+                    <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                       = R$ {resumoAluguel.valorPagamentoLocacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -1379,10 +1379,10 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 mb-1">
-                    <span>Taxa ADM (%)</span>
-                    <span className="font-semibold tabular-nums">
+                <div className="flex flex-col justify-between gap-1">
+                  <div className="min-h-[26px] flex items-center justify-between gap-2 text-xs text-[#525866] dark:text-slate-400">
+                    <span className="whitespace-nowrap">Taxa ADM (%)</span>
+                    <span className="font-semibold tabular-nums whitespace-nowrap">
                       = R$ {resumoAluguel.valorTaxaAdm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>

@@ -200,10 +200,10 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">
-              Valor do imóvel / Aluguel base (R$)
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-stretch">
+          <div className="flex flex-col justify-between gap-1">
+            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              Aluguel base (R$)
             </label>
             <input
               type="number"
@@ -216,8 +216,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex flex-col justify-between gap-1">
+            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor condomínio (R$)
             </label>
             <input
@@ -231,8 +231,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex flex-col justify-between gap-1">
+            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor IPTU (R$)
             </label>
             <input
@@ -246,8 +246,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+          <div className="flex flex-col justify-between gap-1">
+            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor diversos (R$)
             </label>
             <input
@@ -261,9 +261,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-              <span>Débito (R$)</span>
+          <div className="flex flex-col justify-between gap-1">
+            <div className="min-h-[22px] flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="whitespace-nowrap">Débito (R$)</span>
               <button
                 type="button"
                 onClick={() =>
@@ -271,7 +271,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
                     tipoDebito: (contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? 'descontar' : 'acrescentar'
                   })
                 }
-                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer whitespace-nowrap"
               >
                 {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
               </button>
@@ -288,12 +288,12 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>Taxa de boleto</span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-700 dark:text-slate-200 tabular-nums">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5">
+            <div className="min-h-[24px] flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="whitespace-nowrap">Taxa de boleto</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
                   = R$ {resumo.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 <div className="inline-flex rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
@@ -345,10 +345,10 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>1ª locação → Pagamento de locação (%)</span>
-              <span className="text-emerald-700 dark:text-emerald-400 tabular-nums">
+          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5">
+            <div className="min-h-[24px] flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="whitespace-nowrap">Percentual 1° locação</span>
+              <span className="text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
                 = R$ {resumo.valorPagamentoLocacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
@@ -364,10 +364,10 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>Taxa ADM (%)</span>
-              <span className="text-slate-700 dark:text-slate-200 tabular-nums">
+          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5">
+            <div className="min-h-[24px] flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="whitespace-nowrap">Taxa ADM (%)</span>
+              <span className="text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
                 = R$ {resumo.valorTaxaAdm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
