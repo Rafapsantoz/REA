@@ -1075,7 +1075,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
                         </select>
                       )}
 
-                      {anx.url && (
+                      {anx.url ? (
                         <>
                           <button
                             type="button"
@@ -1096,6 +1096,21 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
                             <Download className="w-3.5 h-3.5" />
                           </a>
                         </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            showToast(
+                              anx.tamanho === '0 B'
+                                ? 'Este item foi registrado sem conteúdo (pasta arrastada antes da atualização ou arquivo de 0 B). Exclua-o e reimporte a pasta.'
+                                : 'Arquivo acima de 3 MB foi salvo apenas como registro. Reanexe um arquivo menor (até 3 MB) para abrir ou baixar.',
+                              'info'
+                            )
+                          }
+                          className="px-2 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[10px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
+                        >
+                          {anx.tamanho === '0 B' ? 'Sem conteúdo (0 B) — Reimporte a pasta' : 'Sem conteúdo (> 3 MB)'}
+                        </button>
                       )}
 
                       <button

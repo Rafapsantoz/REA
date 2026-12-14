@@ -169,7 +169,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[#E2DFD7] dark:border-[#252B37]">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#141619] dark:text-white tracking-tight">
-            Pasta Digital & Arquivos
+            Pasta Digital
           </h1>
           <p className="text-sm text-[#525866] dark:text-slate-400 mt-1">
             Dê <strong>duplo-clique</strong> em <strong>Arquivo</strong> e depois em qualquer pasta <strong>Contrato #</strong> para gerenciar documentos e subpastas.
