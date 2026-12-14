@@ -477,6 +477,11 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
                             Composto (Nino + Cristina)
                           </span>
                         )}
+                        {comissoesCorretores.length === 0 && (
+                          <span className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
+                            Nenhum vinculado
+                          </span>
+                        )}
                         {comissoesCorretores.map((com) => (
                           <button
                             key={com.nome}

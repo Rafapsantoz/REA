@@ -9,7 +9,7 @@ export const TIPOS_GARANTIA_OPCOES: ReadonlyArray<{ id: TipoGarantiaPermitida; l
 ];
 
 export function obterTiposGarantiaAtivos(checklist: ChecklistAbertura): TipoGarantiaPermitida[] {
-  if (checklist.tiposGarantidor && checklist.tiposGarantidor.length > 0) {
+  if (Array.isArray(checklist.tiposGarantidor)) {
     return checklist.tiposGarantidor;
   }
   return checklist.tipoGarantidor ? [checklist.tipoGarantidor] : [];

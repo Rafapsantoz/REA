@@ -20,11 +20,11 @@ import {
   GarantidorDetalhe,
   StatusUtilidade,
   Testemunha,
-  TipoComprovacaoRenda,
   TipoGarantiaPermitida,
   TransferenciaUtilidade
 } from '../../types';
 import { checarEmail, checarTelefone, maskCep, maskCpf, maskData, maskRg, maskTelefone } from '../../utils/masks';
+import { buscarEnderecoPorCep } from '../../utils/cep';
 import { exigeNotaPromissoria, obterTiposGarantiaAtivos } from '../../utils/garantias';
 import { gerarMensagemWhatsAppFiador, gerarMensagemWhatsAppTestemunhas } from '../../utils/whatsappFicha';
 import { useToast } from '../Toast';
@@ -32,6 +32,7 @@ import { useToast } from '../Toast';
 interface SessaoChecklistOperacionalProps {
   contrato: ContratoLocacaoCompleto;
   onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+  afterGarantidorSlot?: React.ReactNode;
 }
 
 interface ConfigGarantia {
@@ -135,14 +136,6 @@ const CERTIDAO_ESTADO_CIVIL: Record<'solteiro' | 'casado' | 'divorciado' | 'viuv
   viuvo: 'Casamento e Averbação de Óbito'
 };
 
-const COMPROVACAO_RENDA_TESTEMUNHA: Array<{ id: TipoComprovacaoRenda; label: string }> = [
-  { id: 'holerite', label: '3 últimos holerites' },
-  { id: 'ctps', label: 'CTPS (foto, id., contratos e PIS)' },
-  { id: 'irpf', label: 'IRPF (recibo e páginas)' },
-  { id: 'fgts', label: 'Extrato do FGTS' },
-  { id: 'renda_informal', label: 'Renda informal (6 extratos c/c)' }
-];
-
 function obterDetalheGarantia(checklist: ChecklistAbertura, tipo: TipoGarantiaPermitida): GarantidorDetalhe {
   return (
     checklist.garantidoresDetalhes?.[tipo] || {
@@ -166,15 +159,35 @@ function obterStatusUtilidade(u: TransferenciaUtilidade): StatusUtilidade {
 
 export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProps> = ({
   contrato,
-  onChangeContrato
+  onChangeContrato,
+  afterGarantidorSlot
 }) => {
   const { showToast } = useToast();
   const checklist = contrato.checklistAbertura;
 
+  const preencherPorCepFiador = async (
+    cepRaw: string,
+    onAplicar: (dados: { cep: string; endereco: string; bairro: string; cidade: string }) => void
+  ) => {
+    const masked = maskCep(cepRaw);
+    const limpo = masked.replace(/\D/g, '');
+    if (limpo.length === 8) {
+      const end = await buscarEnderecoPorCep(limpo);
+      if (end) {
+        onAplicar({
+          cep: masked,
+          endereco: end.logradouro,
+          bairro: end.bairro,
+          cidade: end.cidade
+        });
+        showToast('Endereço preenchido via CEP!', 'success');
+      } else {
+        showToast('CEP não encontrado.', 'info');
+      }
+    }
+  };
+
   const tiposAtivos: TipoGarantiaPermitida[] = obterTiposGarantiaAtivos(checklist);
-  if (tiposAtivos.length === 0) {
-    tiposAtivos.push('caucao');
-  }
 
   const atualizarChecklist = (patch: Partial<ChecklistAbertura>) => {
     onChangeContrato({
@@ -192,11 +205,6 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       ? tiposAtivos.filter((item) => item !== id)
       : [...tiposAtivos, id];
 
-    if (proxima.length === 0) {
-      showToast('Selecione pelo menos 1 tipo de garantidor.', 'error');
-      return;
-    }
-
     const detalhesAtuais = checklist.garantidoresDetalhes || {};
     const novosDetalhes = { ...detalhesAtuais };
     if (!jaAtivo && !novosDetalhes[id]) {
@@ -206,15 +214,16 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
         cpf: '',
         telefone: '',
         matriculaOuReferencia: '',
+        somarNoAluguel: false,
         conferido: false,
         obs: ''
       };
     }
 
-    const todosConferidos = proxima.every((t) => novosDetalhes[t]?.conferido);
+    const todosConferidos = proxima.length > 0 && proxima.every((t) => novosDetalhes[t]?.conferido);
 
     atualizarChecklist({
-      tipoGarantidor: proxima[0],
+      tipoGarantidor: proxima[0] || 'caucao',
       tiposGarantidor: proxima,
       garantidoresDetalhes: novosDetalhes,
       analiseGarantidor: todosConferidos
@@ -383,7 +392,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
                           <input
                             type="checkbox"
-                            checked={Boolean(det.possuiConjuge || det.estadoCivil === 'casado' || det.conjuge)}
+                            checked={Boolean(det.possuiConjuge || det.conjuge)}
                             onChange={(e) => {
                               const marcado = e.target.checked;
                               atualizarDetalheGarantia(op.id, {
@@ -397,7 +406,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           />
                           <Heart
                             className={`w-3.5 h-3.5 ${
-                              det.possuiConjuge || det.estadoCivil === 'casado' || det.conjuge
+                              det.possuiConjuge || det.conjuge
                                 ? 'text-rose-500 fill-rose-500'
                                 : 'text-slate-400'
                             }`}
@@ -432,37 +441,51 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                 </div>
 
                 {!op.exigeCamposFiador ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        {op.labelQuem}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder={op.placeholderQuem}
-                        value={det.quem}
-                        onChange={(e) => atualizarDetalheGarantia(op.id, { quem: e.target.value })}
-                        className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          {op.labelQuem}
+                        </label>
+                        <input
+                          type="text"
+                          placeholder={op.placeholderQuem}
+                          value={det.quem}
+                          onChange={(e) => atualizarDetalheGarantia(op.id, { quem: e.target.value })}
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          {op.labelValor}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          placeholder="0,00"
+                          value={valorExibido}
+                          onChange={(e) =>
+                            atualizarDetalheGarantia(op.id, {
+                              valor: e.target.value === '' ? undefined : Number(e.target.value)
+                            })
+                          }
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        {op.labelValor}
+
+                    {(op.id === 'seguro_fianca' || op.id === 'manoel_jeronimo') && (
+                      <label className="flex items-center gap-2 p-2.5 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70 text-xs font-semibold text-indigo-900 dark:text-indigo-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(det.somarNoAluguel)}
+                          onChange={(e) => atualizarDetalheGarantia(op.id, { somarNoAluguel: e.target.checked })}
+                          className="rounded text-indigo-600 w-4 h-4"
+                        />
+                        <span>Somar valor no aluguel mensal (não entra na base de comissão)</span>
                       </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        placeholder="0,00"
-                        value={valorExibido}
-                        onChange={(e) =>
-                          atualizarDetalheGarantia(op.id, {
-                            valor: e.target.value === '' ? undefined : Number(e.target.value)
-                          })
-                        }
-                        className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
-                      />
-                    </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -500,15 +523,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           value={det.estadoCivil || 'solteiro'}
                           onChange={(e) => {
                             const ec = e.target.value as NonNullable<GarantidorDetalhe['estadoCivil']>;
-                            const casado = ec === 'casado';
-                            atualizarDetalheGarantia(op.id, {
-                              estadoCivil: ec,
-                              possuiConjuge: casado ? true : det.possuiConjuge,
-                              conjuge:
-                                casado && !det.conjuge
-                                  ? { nome: '', cpf: '', mesmoEnderecoTitular: true }
-                                  : det.conjuge
-                            });
+                            atualizarDetalheGarantia(op.id, { estadoCivil: ec });
                           }}
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                         >
@@ -648,15 +663,26 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                             maxLength={9}
                             placeholder="00000-000"
                             value={det.cep || ''}
-                            onChange={(e) => atualizarDetalheGarantia(op.id, { cep: maskCep(e.target.value) })}
+                            onChange={(e) => {
+                              const val = maskCep(e.target.value);
+                              atualizarDetalheGarantia(op.id, { cep: val });
+                              preencherPorCepFiador(val, (end) =>
+                                atualizarDetalheGarantia(op.id, {
+                                  cep: end.cep,
+                                  endereco: end.endereco || det.endereco,
+                                  bairro: end.bairro || det.bairro,
+                                  cidade: end.cidade || det.cidade
+                                })
+                              );
+                            }}
                             className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                           />
                         </div>
                       </div>
                     </div>
 
-                    {/* Cônjuge do Fiador (controlado por flag / estado civil casado) */}
-                    {(det.possuiConjuge || det.estadoCivil === 'casado' || det.conjuge) && (
+                    {/* Cônjuge do Fiador (controlado apenas pela flag Possui Cônjuge) */}
+                    {(det.possuiConjuge || det.conjuge) && (
                       <div className="p-3 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2 animate-fade-in">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
@@ -808,9 +834,21 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                               value={det.conjuge?.cep || ''}
                               onChange={(e) => {
                                 const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
+                                const val = maskCep(e.target.value);
                                 atualizarDetalheGarantia(op.id, {
-                                  conjuge: { ...atualConj, cep: maskCep(e.target.value) }
+                                  conjuge: { ...atualConj, cep: val }
                                 });
+                                preencherPorCepFiador(val, (end) =>
+                                  atualizarDetalheGarantia(op.id, {
+                                    conjuge: {
+                                      ...atualConj,
+                                      cep: end.cep,
+                                      endereco: end.endereco || atualConj.endereco,
+                                      bairro: end.bairro || atualConj.bairro,
+                                      cidade: end.cidade || atualConj.cidade
+                                    }
+                                  })
+                                );
                               }}
                               className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
                             />
@@ -1142,6 +1180,9 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
         </div>
       )}
 
+      {/* SLOT DE PAGAMENTO DE COMISSÃO (APÓS GARANTIDOR) */}
+      {afterGarantidorSlot}
+
       {/* CHECKLIST ÁGUA E LUZ */}
       <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex items-center gap-2">
@@ -1448,12 +1489,12 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             {[0, 1].map((idx) => {
               const test = contrato.testemunhas[idx];
               const emailStatus = checarEmail(test?.email || '');
+              const telStatus = checarTelefone(test?.telefone || '');
               const atualizarTest = (patch: Partial<Testemunha>) => {
                 const t = [...contrato.testemunhas];
-                t[idx] = { ...(t[idx] || { nome: '', cpf: '', email: '' }), ...patch };
+                t[idx] = { ...(t[idx] || { nome: '', cpf: '', email: '', telefone: '' }), ...patch };
                 onChangeContrato({ ...contrato, testemunhas: t });
               };
-              const ec = test?.estadoCivil || 'solteiro';
 
               return (
                 <div
@@ -1464,19 +1505,9 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                     <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
                       {idx + 1}ª Testemunha
                     </span>
-                    <select
-                      aria-label={`Estado civil da ${idx + 1}ª testemunha`}
-                      value={ec}
-                      onChange={(e) =>
-                        atualizarTest({ estadoCivil: e.target.value as NonNullable<Testemunha['estadoCivil']> })
-                      }
-                      className="text-[11px] p-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium"
-                    >
-                      <option value="solteiro">Solteiro(a)</option>
-                      <option value="casado">Casado(a)</option>
-                      <option value="divorciado">Divorciado(a)</option>
-                      <option value="viuvo">Viúvo(a)</option>
-                    </select>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      CPF, E-mail e Telefone
+                    </span>
                   </div>
 
                   <input
@@ -1487,7 +1518,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                     className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
                   />
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1523,68 +1554,22 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         </span>
                       )}
                     </div>
-                  </div>
-
-                  {/* Cópias obrigatórias da testemunha */}
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px]">
-                    <span className="font-bold text-slate-600 dark:text-slate-400 block">
-                      Documentos, Estado Civil & Renda:
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(test?.docRgCpfCnh)}
-                          onChange={(e) => atualizarTest({ docRgCpfCnh: e.target.checked })}
-                          className="rounded text-rose-600"
-                        />
-                        <span>RG/CPF ou CNH</span>
-                      </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(test?.comprovanteEndereco)}
-                          onChange={(e) => atualizarTest({ comprovanteEndereco: e.target.checked })}
-                          className="rounded text-rose-600"
-                        />
-                        <span>Comp. End. Atualizado</span>
-                      </label>
-                    </div>
-
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                    <div>
                       <input
-                        type="checkbox"
-                        checked={Boolean(test?.certidaoEstadoCivil)}
-                        onChange={(e) => atualizarTest({ certidaoEstadoCivil: e.target.checked })}
-                        className="rounded text-rose-600"
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={15}
+                        placeholder="(00) 00000-0000"
+                        value={test?.telefone || ''}
+                        onChange={(e) => atualizarTest({ telefone: maskTelefone(e.target.value) })}
+                        className={`w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border tabular-nums ${
+                          telStatus === 'invalido'
+                            ? 'border-amber-500'
+                            : telStatus === 'valido'
+                              ? 'border-emerald-400 dark:border-emerald-700'
+                              : 'border-slate-200 dark:border-slate-700'
+                        }`}
                       />
-                      <span>{CERTIDAO_ESTADO_CIVIL[ec]}</span>
-                    </label>
-
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(test?.comprovacaoRendaConferida)}
-                          onChange={(e) => atualizarTest({ comprovacaoRendaConferida: e.target.checked })}
-                          className="rounded text-rose-600"
-                        />
-                        <span>Renda:</span>
-                      </label>
-                      <select
-                        aria-label={`Comprovação de renda da ${idx + 1}ª testemunha`}
-                        value={test?.comprovacaoRendaTipo || 'holerite'}
-                        onChange={(e) =>
-                          atualizarTest({ comprovacaoRendaTipo: e.target.value as TipoComprovacaoRenda })
-                        }
-                        className="flex-1 min-w-[160px] text-[11px] p-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
-                      >
-                        {COMPROVACAO_RENDA_TESTEMUNHA.map((opRenda) => (
-                          <option key={opRenda.id} value={opRenda.id}>
-                            {opRenda.label}
-                          </option>
-                        ))}
-                      </select>
                     </div>
                   </div>
                 </div>

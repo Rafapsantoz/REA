@@ -21,7 +21,7 @@ import { ContratoLocacaoCompleto, Morador, Corretor } from '../types';
 import { calcularProgressoAbertura, calcularProgressoEncerramento } from '../mockContratos';
 import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores';
 import { maskCpf, maskRg, maskTelefone, maskData, checarEmail, checarTelefone } from '../utils/masks';
-import { obterComissoesContrato } from '../utils/comissoes';
+import { calcularBasePagamentoLocacao, obterComissoesContrato } from '../utils/comissoes';
 import { SessaoPartesContrato } from './contrato/SessaoPartesContrato';
 import { SessaoImovelCalculo } from './contrato/SessaoImovelCalculo';
 import { SessaoChecklistOperacional } from './contrato/SessaoChecklistOperacional';
@@ -51,24 +51,24 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
   const listaCorretoresDisponiveis = elegiveisContrato.length > 0 ? elegiveisContrato : baseCorretores;
 
   const handleToggleCorretor = (nomeCorretor: string) => {
-    const atuais = contrato.corretoresResponsaveis || (contrato.corretorResponsavel ? [contrato.corretorResponsavel] : ['Manoel Jerônimo']);
+    const atuais = Array.isArray(contrato.corretoresResponsaveis)
+      ? contrato.corretoresResponsaveis
+      : contrato.corretorResponsavel
+        ? [contrato.corretorResponsavel]
+        : [];
     if (atuais.includes(nomeCorretor)) {
-      if (atuais.length <= 1) {
-        showToast("O contrato precisa ter ao menos um corretor responsável.", 'error');
-        return;
-      }
       const novos = atuais.filter(c => c !== nomeCorretor);
       setContrato(prev => ({
         ...prev,
         corretoresResponsaveis: novos,
-        corretorResponsavel: novos[0] || prev.corretorResponsavel
+        corretorResponsavel: novos[0] || ''
       }));
     } else {
       const novos = [...atuais, nomeCorretor];
       setContrato(prev => ({
         ...prev,
         corretoresResponsaveis: novos,
-        corretorResponsavel: novos[0] || prev.corretorResponsavel
+        corretorResponsavel: novos[0] || ''
       }));
     }
   };
@@ -341,7 +341,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                 </span>
                 <span className="tabular-nums"><strong className="text-[#141619] dark:text-slate-200">Aluguel:</strong> R$ {contrato.valores.aluguel.toLocaleString('pt-BR')}</span>
                 <span className="text-[#B91C1C] dark:text-red-400 font-medium">
-                  <strong>Corretores:</strong> {contrato.corretoresResponsaveis?.join(', ') || contrato.corretorResponsavel || 'Manoel Jerônimo'}
+                  <strong>Corretores:</strong> {contrato.corretoresResponsaveis?.length ? contrato.corretoresResponsaveis.join(', ') : contrato.corretorResponsavel || 'Nenhum vinculado'}
                 </span>
               </p>
             </div>
@@ -520,93 +520,16 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           {/* ========================================================= */}
           {activeTab === 'abertura' && (
             <div className="space-y-6">
-
-              {/* BLOCO 0: CORRETORES RESPONSÁVEIS & COMISSÕES */}
-              <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Shield className="w-4 h-4 text-rose-500" />
-                    0. Corretores Responsáveis & Comissões (Regra 1º Aluguel c/ Desc. 5%)
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    Clique no corretor para vincular/desvincular ou marque se a comissão já foi paga
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {listaCorretoresDisponiveis.map(c => {
-                    const selecionados = contrato.corretoresResponsaveis || (contrato.corretorResponsavel ? [contrato.corretorResponsavel] : ['Manoel Jerônimo']);
-                    const isSelected = selecionados.includes(c.nome);
-
-                    return (
-                      <button
-                        type="button"
-                        key={c.id || c.nome}
-                        onClick={() => handleToggleCorretor(c.nome)}
-                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 shadow-sm ring-1 ring-rose-400'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
-                            isSelected ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                          }`}>
-                            {c.nome.charAt(0)}
-                          </div>
-                          <div className="min-w-0 truncate">
-                            <p className={`text-xs truncate ${isSelected ? 'font-bold text-rose-950 dark:text-rose-100' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
-                              {c.nome}
-                            </p>
-                            <p className="text-[10px] text-slate-400 font-medium">
-                              {c.creci ? `CRECI ${c.creci}` : c.cargo}
-                            </p>
-                          </div>
-                        </div>
-                        <span className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 text-xs font-bold ${
-                          isSelected ? 'bg-rose-600 text-white' : 'border border-slate-300 dark:border-slate-600'
-                        }`}>
-                          {isSelected ? '✓' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Resumo de Comissões Calculadas e Status Pago/A Pagar */}
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    Comissão calculada:
-                  </span>
-                  {obterComissoesContrato(contrato, corretores).map((com) => (
-                    <button
-                      key={com.nome}
-                      type="button"
-                      onClick={() => handleToggleComissaoPagaModal(com.nome)}
-                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer tabular-nums ${
-                        com.pago
-                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                          : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                      }`}
-                    >
-                      <span>{com.nome}</span>
-                      <span className="opacity-75 text-[11px]">({com.regraLabel})</span>
-                      {com.valor !== null && (
-                        <span>R$ {com.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                      )}
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${com.pago ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'}`}>
-                        {com.pago ? 'Pago' : 'A pagar'}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* SESSÃO 1 & 2: INTERESSADO, PROPRIETÁRIO, CÔNJUGES, PJ, DOCS, RENDA, CRÉDITO & WHATSAPP */}
               <SessaoPartesContrato
                 contrato={contrato}
                 onChangeContrato={setContrato}
+                onSalvarAgora={(contratoAtualizado) => {
+                  const { atualizado: comPasta } = garantirPastaArquivo(contratoAtualizado);
+                  setContrato(comPasta);
+                  onUpdateContrato(comPasta);
+                  showToast('Alterações do WhatsApp salvas no contrato!', 'success');
+                }}
                 extraLocatarioSlot={
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -778,10 +701,122 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                 onChangeContrato={setContrato}
               />
 
-              {/* SESSÃO 4 A 9: GARANTIDOR, ÁGUA E LUZ, LAUDO, CONTRATO, PRESTADOR & LANÇADO */}
+              {/* SESSÃO 4 A 9: GARANTIDOR, PAGAMENTO DE COMISSÃO (INVERTIDO), ÁGUA E LUZ, LAUDO, CONTRATO, PRESTADOR & LANÇADO */}
               <SessaoChecklistOperacional
                 contrato={contrato}
                 onChangeContrato={setContrato}
+                afterGarantidorSlot={(() => {
+                  const baseInfo = calcularBasePagamentoLocacao(contrato.valores);
+                  const comissoes = obterComissoesContrato(contrato, corretores);
+                  const selecionados = Array.isArray(contrato.corretoresResponsaveis)
+                    ? contrato.corretoresResponsaveis
+                    : contrato.corretorResponsavel
+                      ? [contrato.corretorResponsavel]
+                      : [];
+                  return (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <Shield className="w-4 h-4 text-rose-500" />
+                            Pagamento de Comissão (somente sobre a base + % 1ª locação)
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 tabular-nums">
+                            Base de cálculo: R$ {baseInfo.baseComissao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {baseInfo.usaPercentualPrimeiraLocacao
+                              ? ` (${baseInfo.pctPrimeiraLocacao}% sobre aluguel base de R$ ${(contrato.valores.aluguel || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+                              : ' (100% da base do aluguel)'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          Campo opcional — clique para vincular/desvincular ou marcar como Pago
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {listaCorretoresDisponiveis.map(c => {
+                          const isSelected = selecionados.includes(c.nome);
+
+                          return (
+                            <button
+                              type="button"
+                              key={c.id || c.nome}
+                              onClick={() => handleToggleCorretor(c.nome)}
+                              className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 shadow-sm ring-1 ring-rose-400'
+                                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                                  isSelected ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                }`}>
+                                  {c.nome.charAt(0)}
+                                </div>
+                                <div className="min-w-0 truncate">
+                                  <p className={`text-xs truncate ${isSelected ? 'font-bold text-rose-950 dark:text-rose-100' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
+                                    {c.nome}
+                                  </p>
+                                  <p className="text-[10px] text-slate-400 font-medium">
+                                    {c.creci ? `CRECI ${c.creci}` : c.cargo}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 text-xs font-bold ${
+                                isSelected ? 'bg-rose-600 text-white' : 'border border-slate-300 dark:border-slate-600'
+                              }`}>
+                                {isSelected ? '✓' : ''}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {comissoes.length > 0 && (
+                        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            Comissão calculada:
+                          </span>
+                          {comissoes.map((com) => (
+                            <button
+                              key={com.nome}
+                              type="button"
+                              onClick={() => handleToggleComissaoPagaModal(com.nome)}
+                              className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer tabular-nums ${
+                                com.pago
+                                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                                  : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                              }`}
+                            >
+                              <span>{com.nome}</span>
+                              <span className="opacity-75 text-[11px]">({com.regraLabel})</span>
+                              {com.valor !== null && (
+                                <span>R$ {com.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              )}
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${com.pago ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'}`}>
+                                {com.pago ? 'Pago' : 'A pagar'}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Observação (Pagamento de Comissão)
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="Observações sobre cálculo, rateio ou pagamento de comissão..."
+                          value={contrato.obsComissao || ''}
+                          onChange={(e) => setContrato(prev => ({ ...prev, obsComissao: e.target.value }))}
+                          className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white resize-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
               />
 
             </div>
@@ -1150,7 +1185,12 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
               )}
               <SessaoPastaDigital
                 contrato={contrato}
-                onChangeContrato={(atualizado) => setContrato(atualizado)}
+                onChangeContrato={(atualizado) => {
+                  setContrato(atualizado);
+                  if (atualizado.checklistAbertura.pastaArquivoCriada) {
+                    onUpdateContrato(atualizado);
+                  }
+                }}
                 rootLabel={`Contrato #${contrato.numeroOrdem}`}
                 breadcrumbPrefix={[{ label: 'Arquivo' }]}
               />

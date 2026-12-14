@@ -1,8 +1,10 @@
-import React from 'react';
-import { Building2, Calculator, Calendar } from 'lucide-react';
+import React, { useState } from 'react';
+import { Building2, Calculator, Calendar, MapPin } from 'lucide-react';
 import { ContratoLocacaoCompleto } from '../../types';
 import { calcularComposicaoAluguel } from '../../utils/comissoes';
-import { maskData } from '../../utils/masks';
+import { buscarEnderecoPorCep } from '../../utils/cep';
+import { maskCep, maskData } from '../../utils/masks';
+import { useToast } from '../Toast';
 
 interface SessaoImovelCalculoProps {
   contrato: ContratoLocacaoCompleto;
@@ -13,13 +15,38 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
   contrato,
   onChangeContrato
 }) => {
-  const resumo = calcularComposicaoAluguel(contrato.valores);
+  const { showToast } = useToast();
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const resumo = calcularComposicaoAluguel(contrato.valores, contrato.checklistAbertura);
 
   const atualizarValores = (patch: Partial<ContratoLocacaoCompleto['valores']>) => {
     onChangeContrato({
       ...contrato,
       valores: { ...contrato.valores, ...patch }
     });
+  };
+
+  const handleCepImovel = async (cepValor: string) => {
+    const masked = maskCep(cepValor);
+    onChangeContrato({ ...contrato, imovelCep: masked });
+    const limpo = masked.replace(/\D/g, '');
+    if (limpo.length === 8) {
+      setBuscandoCep(true);
+      const end = await buscarEnderecoPorCep(limpo);
+      setBuscandoCep(false);
+      if (end) {
+        onChangeContrato({
+          ...contrato,
+          imovelCep: masked,
+          imovelEndereco: end.logradouro || contrato.imovelEndereco,
+          imovelBairro: end.bairro || contrato.imovelBairro,
+          imovelCidade: end.cidade || contrato.imovelCidade
+        });
+        showToast('Endereço do imóvel preenchido via CEP!', 'success');
+      } else {
+        showToast('CEP não encontrado. Preencha manualmente.', 'info');
+      }
+    }
   };
 
   return (
@@ -45,8 +72,24 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           Localização & Vigência
         </span>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <div className="sm:col-span-2">
+            <label className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+              <MapPin className="w-3 h-3 text-rose-500" />
+              <span>CEP</span>
+              {buscandoCep && <span className="text-emerald-600">...</span>}
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={9}
+              placeholder="00000-000"
+              value={contrato.imovelCep || ''}
+              onChange={(e) => handleCepImovel(e.target.value)}
+              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+            />
+          </div>
+          <div className="sm:col-span-5">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
               Endereço do Imóvel
             </label>
@@ -57,7 +100,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
             />
           </div>
-          <div>
+          <div className="sm:col-span-3">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
             <input
               type="text"
@@ -66,7 +109,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
             />
           </div>
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Cidade</label>
             <input
               type="text"
@@ -157,7 +200,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
             <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">
               Valor do imóvel / Aluguel base (R$)
@@ -217,33 +260,96 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
+
+          <div>
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+              <span>Débito (R$)</span>
+              <button
+                type="button"
+                onClick={() =>
+                  atualizarValores({
+                    tipoDebito: (contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? 'descontar' : 'acrescentar'
+                  })
+                }
+                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer"
+              >
+                {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
+              </button>
+            </div>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              placeholder="0,00"
+              value={contrato.valores.valorDebito ? contrato.valores.valorDebito : ''}
+              onChange={(e) => atualizarValores({ valorDebito: e.target.value === '' ? 0 : Number(e.target.value) })}
+              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>Taxa de boleto (%)</span>
-              <span className="text-slate-700 dark:text-slate-200 tabular-nums">
-                = R$ {resumo.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
+              <span>Taxa de boleto</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-slate-700 dark:text-slate-200 tabular-nums">
+                  = R$ {resumo.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <div className="inline-flex rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => atualizarValores({ taxaBoletoTipo: 'porcentagem' })}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer ${
+                      (contrato.valores.taxaBoletoTipo || 'porcentagem') === 'porcentagem'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    %
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => atualizarValores({ taxaBoletoTipo: 'real' })}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer ${
+                      contrato.valores.taxaBoletoTipo === 'real'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    R$
+                  </button>
+                </div>
+              </div>
             </div>
             <input
               type="number"
               min={0}
-              max={100}
-              step="0.1"
+              max={(contrato.valores.taxaBoletoTipo || 'porcentagem') === 'porcentagem' ? 100 : undefined}
+              step="0.01"
               placeholder="0"
-              value={contrato.valores.taxaBoletoPorcentagem ? contrato.valores.taxaBoletoPorcentagem : ''}
-              onChange={(e) => atualizarValores({ taxaBoletoPorcentagem: e.target.value === '' ? 0 : Number(e.target.value) })}
+              value={
+                contrato.valores.taxaBoletoTipo === 'real'
+                  ? (contrato.valores.taxaBoletoValorFixo ? contrato.valores.taxaBoletoValorFixo : '')
+                  : (contrato.valores.taxaBoletoPorcentagem ? contrato.valores.taxaBoletoPorcentagem : '')
+              }
+              onChange={(e) => {
+                const val = e.target.value === '' ? 0 : Number(e.target.value);
+                if (contrato.valores.taxaBoletoTipo === 'real') {
+                  atualizarValores({ taxaBoletoValorFixo: val });
+                } else {
+                  atualizarValores({ taxaBoletoPorcentagem: val });
+                }
+              }}
               className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
 
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>Taxa 1ª locação (%)</span>
-              <span className="text-slate-700 dark:text-slate-200 tabular-nums">
-                = R$ {resumo.valorTaxaPrimeiraLocacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <span>1ª locação → Pagamento de locação (%)</span>
+              <span className="text-emerald-700 dark:text-emerald-400 tabular-nums">
+                = R$ {resumo.valorPagamentoLocacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
             <input
@@ -251,7 +357,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               min={0}
               max={100}
               step="0.1"
-              placeholder="0"
+              placeholder="Ex: 20"
               value={contrato.valores.taxaPrimeiraLocacaoPorcentagem ? contrato.valores.taxaPrimeiraLocacaoPorcentagem : ''}
               onChange={(e) => atualizarValores({ taxaPrimeiraLocacaoPorcentagem: e.target.value === '' ? 0 : Number(e.target.value) })}
               className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -283,8 +389,13 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                Encargos mensais (Aluguel + Cond. + IPTU + Diversos + Taxa boleto)
+                Total mensal (Base + Cond. + IPTU + Diversos + Débito + Boleto{resumo.valorGarantiasSomadasAluguel > 0 ? ' + Garantia' : ''})
               </span>
+              {resumo.valorGarantiasSomadasAluguel > 0 && (
+                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  Inclui +R$ {resumo.valorGarantiasSomadasAluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} da garantia no aluguel
+                </span>
+              )}
             </div>
             <span className="font-display text-base font-bold text-slate-900 dark:text-white tabular-nums shrink-0 ml-2">
               R$ {resumo.totalMensalRecorrente.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -294,11 +405,14 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 block">
-                Valor Total (soma de todos os valores + taxas)
+                Pagamento de Locação (Base p/ Comissão)
+              </span>
+              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
+                Calculado somente sobre o aluguel base ({resumo.taxaPrimeiraLocacaoPct > 0 ? `${resumo.taxaPrimeiraLocacaoPct}%` : '100%'})
               </span>
             </div>
             <span className="font-display text-lg font-bold text-emerald-800 dark:text-emerald-300 tabular-nums shrink-0 ml-2">
-              R$ {resumo.somaTodosValores.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              R$ {resumo.baseCalculoComissao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>

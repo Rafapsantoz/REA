@@ -36,6 +36,7 @@ import {
   maskRg,
   maskTelefone
 } from '../../utils/masks';
+import { buscarEnderecoPorCep } from '../../utils/cep';
 import {
   abrirWhatsAppComMensagem,
   gerarMensagemWhatsAppFiador,
@@ -48,6 +49,7 @@ import { useToast } from '../Toast';
 interface SessaoPartesContratoProps {
   contrato: ContratoLocacaoCompleto;
   onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+  onSalvarAgora?: (atualizado: ContratoLocacaoCompleto) => void;
   extraLocatarioSlot?: React.ReactNode;
 }
 
@@ -78,6 +80,7 @@ const BadgeChecagem: React.FC<{ tipo: 'telefone' | 'email'; valor?: string }> = 
 export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
   contrato,
   onChangeContrato,
+  onSalvarAgora,
   extraLocatarioSlot
 }) => {
   const { showToast } = useToast();
@@ -88,7 +91,30 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
     modo: 'enviar' | 'colar';
     somenteFaltando: boolean;
     textoColado: string;
+    textoEditado: string | null;
   }>(null);
+
+  const preencherPorCep = async (
+    cepRaw: string,
+    onAplicar: (dados: { cep: string; endereco: string; bairro: string; cidade: string }) => void
+  ) => {
+    const masked = maskCep(cepRaw);
+    const limpo = masked.replace(/\D/g, '');
+    if (limpo.length === 8) {
+      const end = await buscarEnderecoPorCep(limpo);
+      if (end) {
+        onAplicar({
+          cep: masked,
+          endereco: end.logradouro,
+          bairro: end.bairro,
+          cidade: end.cidade
+        });
+        showToast('Endereço preenchido via CEP!', 'success');
+      } else {
+        showToast('CEP não encontrado.', 'info');
+      }
+    }
+  };
 
   const atualizarChecklist = (patch: Partial<ChecklistAbertura>) => {
     onChangeContrato({
@@ -102,18 +128,6 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
     const proximoChecklist = { ...contrato.checklistAbertura };
     if (patch.estadoCivil) {
       proximoChecklist.estadoCivilTipo = patch.estadoCivil;
-      if (patch.estadoCivil === 'casado' && !proximo.conjuge) {
-        proximo.conjuge = {
-          nome: '',
-          cpf: '',
-          rg: '',
-          profissao: '',
-          rendaEstimada: 0,
-          mesmoEnderecoTitular: true,
-          telefone: '',
-          email: ''
-        };
-      }
     }
     onChangeContrato({
       ...contrato,
@@ -237,7 +251,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
     });
   };
 
-  const mensagemGerada = (() => {
+  const mensagemAutomatica = (() => {
     if (!painelWpp) return '';
     if (painelWpp.alvo === 'interessado') {
       return gerarMensagemWhatsAppInteressado(contrato, painelWpp.somenteFaltando);
@@ -247,6 +261,49 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
     }
     return gerarMensagemWhatsAppFiador(contrato);
   })();
+
+  const mensagemSalva = (() => {
+    if (!painelWpp) return undefined;
+    if (painelWpp.alvo === 'interessado') {
+      return contrato.checklistAbertura.whatsappMensagemInteressado;
+    }
+    if (painelWpp.alvo === 'proprietario') {
+      return contrato.checklistAbertura.whatsappMensagemProprietario;
+    }
+    return undefined;
+  })();
+
+  const mensagemGerada =
+    painelWpp?.textoEditado !== null && painelWpp?.textoEditado !== undefined
+      ? painelWpp.textoEditado
+      : mensagemSalva || mensagemAutomatica;
+
+  const handleSalvarTextoWpp = () => {
+    if (!painelWpp) return;
+    const campo =
+      painelWpp.alvo === 'interessado'
+        ? { whatsappMensagemInteressado: mensagemGerada }
+        : painelWpp.alvo === 'proprietario'
+          ? { whatsappMensagemProprietario: mensagemGerada }
+          : null;
+
+    const contratoAtualizado: ContratoLocacaoCompleto = campo
+      ? {
+          ...contrato,
+          checklistAbertura: {
+            ...contrato.checklistAbertura,
+            ...campo
+          }
+        }
+      : contrato;
+
+    onChangeContrato(contratoAtualizado);
+    if (onSalvarAgora) {
+      onSalvarAgora(contratoAtualizado);
+    } else {
+      showToast('Alterações do WhatsApp aplicadas. Clique em "Salvar alterações" para gravar.', 'success');
+    }
+  };
 
   const handleCopiarMensagem = () => {
     navigator.clipboard.writeText(mensagemGerada);
@@ -499,7 +556,18 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               maxLength={9}
               placeholder="00000-000"
               value={emp.cep || ''}
-              onChange={(e) => atualizarEmpresa(parte, { cep: maskCep(e.target.value) })}
+              onChange={(e) => {
+                const val = maskCep(e.target.value);
+                atualizarEmpresa(parte, { cep: val });
+                preencherPorCep(val, (end) =>
+                  atualizarEmpresa(parte, {
+                    cep: end.cep,
+                    endereco: end.endereco || emp.endereco,
+                    bairro: end.bairro || emp.bairro,
+                    cidade: end.cidade || emp.cidade
+                  })
+                );
+              }}
               className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
@@ -666,7 +734,9 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 <input
                   type="checkbox"
                   checked={painelWpp.somenteFaltando}
-                  onChange={(e) => setPainelWpp({ ...painelWpp, somenteFaltando: e.target.checked })}
+                  onChange={(e) =>
+                    setPainelWpp({ ...painelWpp, somenteFaltando: e.target.checked, textoEditado: null })
+                  }
                   className="rounded text-emerald-600"
                 />
                 <span>Pedir somente o que falta</span>
@@ -685,28 +755,44 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         {painelWpp.modo === 'enviar' ? (
           <>
             <textarea
-              readOnly
               rows={7}
               value={mensagemGerada}
-              className="w-full text-xs font-mono p-3 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-slate-800 dark:text-slate-200"
+              onChange={(e) => setPainelWpp({ ...painelWpp, textoEditado: e.target.value })}
+              className="w-full text-xs font-mono p-3 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-slate-800 dark:text-slate-200 focus:border-emerald-500 outline-none"
             />
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={handleCopiarMensagem}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100/50"
+                onClick={() => setPainelWpp({ ...painelWpp, textoEditado: mensagemAutomatica })}
+                className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
               >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copiar texto</span>
+                Atualizar texto com dados do formulário
               </button>
-              <button
-                type="button"
-                onClick={handleAbrirWhatsApp}
-                className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span>Abrir WhatsApp</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSalvarTextoWpp}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Salvar alterações
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopiarMensagem}
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100/50"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copiar texto</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAbrirWhatsApp}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Abrir WhatsApp</span>
+                </button>
+              </div>
             </div>
           </>
         ) : (
@@ -734,10 +820,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
     );
   };
 
-  const locadorCasado =
-    (contrato.locador.estadoCivil || '').toLowerCase().includes('casad') ||
-    (contrato.locador.estadoCivil || '').toLowerCase().includes('união') ||
-    Boolean(contrato.locador.conjuge);
+  const locadorCasado = Boolean(contrato.locador.conjuge);
 
   return (
     <div className="space-y-6">
@@ -762,7 +845,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <button
               type="button"
               onClick={() =>
-                setPainelWpp({ alvo: 'interessado', modo: 'enviar', somenteFaltando: true, textoColado: '' })
+                setPainelWpp({ alvo: 'interessado', modo: 'enviar', somenteFaltando: true, textoColado: '', textoEditado: null })
               }
               className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -772,7 +855,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <button
               type="button"
               onClick={() =>
-                setPainelWpp({ alvo: 'interessado', modo: 'colar', somenteFaltando: false, textoColado: '' })
+                setPainelWpp({ alvo: 'interessado', modo: 'colar', somenteFaltando: false, textoColado: '', textoEditado: null })
               }
               className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -785,7 +868,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Co-locatário</span>
+              <span>Adicionar co-locatário</span>
             </button>
           </div>
         </div>
@@ -979,15 +1062,26 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                       maxLength={9}
                       placeholder="00000-000"
                       value={contrato.locatario.cep || ''}
-                      onChange={(e) => atualizarLocatario({ cep: maskCep(e.target.value) })}
+                      onChange={(e) => {
+                        const val = maskCep(e.target.value);
+                        atualizarLocatario({ cep: val });
+                        preencherPorCep(val, (end) =>
+                          atualizarLocatario({
+                            cep: end.cep,
+                            enderecoCorrespondencia: end.endereco || contrato.locatario.enderecoCorrespondencia,
+                            bairro: end.bairro || contrato.locatario.bairro,
+                            cidade: end.cidade || contrato.locatario.cidade
+                          })
+                        );
+                      }}
                       className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Cônjuge do Locatário (se casado ou se já houver dados) */}
-              {(contrato.locatario.estadoCivil === 'casado' || contrato.locatario.conjuge) && (
+              {/* Cônjuge do Locatário (apenas se flag Possui Cônjuge marcada) */}
+              {Boolean(contrato.locatario.conjuge) && (
                 <div className="p-3.5 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200 dark:border-indigo-900/60 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
@@ -1094,7 +1188,18 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         maxLength={9}
                         placeholder="CEP"
                         value={contrato.locatario.conjuge?.cep || ''}
-                        onChange={(e) => atualizarConjugeLocatario({ cep: maskCep(e.target.value) })}
+                        onChange={(e) => {
+                          const val = maskCep(e.target.value);
+                          atualizarConjugeLocatario({ cep: val });
+                          preencherPorCep(val, (end) =>
+                            atualizarConjugeLocatario({
+                              cep: end.cep,
+                              endereco: end.endereco || contrato.locatario.conjuge?.endereco,
+                              bairro: end.bairro || contrato.locatario.conjuge?.bairro,
+                              cidade: end.cidade || contrato.locatario.conjuge?.cidade
+                            })
+                          );
+                        }}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
                       />
                     </div>
@@ -1337,7 +1442,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <button
               type="button"
               onClick={() =>
-                setPainelWpp({ alvo: 'proprietario', modo: 'enviar', somenteFaltando: true, textoColado: '' })
+                setPainelWpp({ alvo: 'proprietario', modo: 'enviar', somenteFaltando: true, textoColado: '', textoEditado: null })
               }
               className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -1347,7 +1452,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <button
               type="button"
               onClick={() =>
-                setPainelWpp({ alvo: 'proprietario', modo: 'colar', somenteFaltando: false, textoColado: '' })
+                setPainelWpp({ alvo: 'proprietario', modo: 'colar', somenteFaltando: false, textoColado: '', textoEditado: null })
               }
               className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -1361,7 +1466,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    setPainelWpp({ alvo: 'fiador', modo: 'enviar', somenteFaltando: false, textoColado: '' })
+                    setPainelWpp({ alvo: 'fiador', modo: 'enviar', somenteFaltando: false, textoColado: '', textoEditado: null })
                   }
                   className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                 >
@@ -1371,7 +1476,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    setPainelWpp({ alvo: 'fiador', modo: 'colar', somenteFaltando: false, textoColado: '' })
+                    setPainelWpp({ alvo: 'fiador', modo: 'colar', somenteFaltando: false, textoColado: '', textoEditado: null })
                   }
                   className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                 >
@@ -1458,16 +1563,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Estado Civil</label>
                   <select
                     value={contrato.locador.estadoCivil || 'Solteiro(a)'}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      const casado = val.toLowerCase().includes('casad');
-                      atualizarLocador({
-                        estadoCivil: val,
-                        conjuge: casado && !contrato.locador.conjuge
-                          ? { nome: '', cpf: '', mesmoEnderecoTitular: true, regimeBens: 'Comunhão Parcial de Bens' }
-                          : contrato.locador.conjuge
-                      });
-                    }}
+                    onChange={(e) => atualizarLocador({ estadoCivil: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   >
                     <option value="Solteiro(a)">Solteiro(a)</option>
@@ -1569,7 +1665,18 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                       maxLength={9}
                       placeholder="00000-000"
                       value={contrato.locador.cep || ''}
-                      onChange={(e) => atualizarLocador({ cep: maskCep(e.target.value) })}
+                      onChange={(e) => {
+                        const val = maskCep(e.target.value);
+                        atualizarLocador({ cep: val });
+                        preencherPorCep(val, (end) =>
+                          atualizarLocador({
+                            cep: end.cep,
+                            enderecoCorrespondencia: end.endereco || contrato.locador.enderecoCorrespondencia,
+                            bairro: end.bairro || contrato.locador.bairro,
+                            cidade: end.cidade || contrato.locador.cidade
+                          })
+                        );
+                      }}
                       className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                     />
                   </div>
@@ -1689,7 +1796,18 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         maxLength={9}
                         placeholder="CEP"
                         value={contrato.locador.conjuge.cep || ''}
-                        onChange={(e) => atualizarConjugeLocador({ cep: maskCep(e.target.value) })}
+                        onChange={(e) => {
+                          const val = maskCep(e.target.value);
+                          atualizarConjugeLocador({ cep: val });
+                          preencherPorCep(val, (end) =>
+                            atualizarConjugeLocador({
+                              cep: end.cep,
+                              endereco: end.endereco || contrato.locador.conjuge?.endereco,
+                              bairro: end.bairro || contrato.locador.conjuge?.bairro,
+                              cidade: end.cidade || contrato.locador.conjuge?.cidade
+                            })
+                          );
+                        }}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80 tabular-nums"
                       />
                     </div>
@@ -1778,22 +1896,52 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             </div>
 
             {(contrato.locador.formaRecebimento || 'pix') === 'pix' && (
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                  Chave PIX / Dados para repasse
-                </label>
-                <input
-                  type="text"
-                  placeholder="CPF, E-mail, Telefone ou Chave Aleatória"
-                  value={contrato.locador.dadosBancariosPix || ''}
-                  onChange={(e) => atualizarLocador({ dadosBancariosPix: e.target.value })}
-                  className="w-full text-xs p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                    Chave PIX / Dados para repasse
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="CPF, E-mail, Telefone ou Chave Aleatória"
+                    value={contrato.locador.dadosBancariosPix || ''}
+                    onChange={(e) => atualizarLocador({ dadosBancariosPix: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                    Nome do beneficiário (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nome de quem receberá (opcional)"
+                    value={contrato.locador.beneficiario || ''}
+                    onChange={(e) => atualizarLocador({ beneficiario: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
               </div>
             )}
 
             {contrato.locador.formaRecebimento === 'ted' && (
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                <select
+                  aria-label="Tipo de conta"
+                  value={contrato.locador.dadosBancariosTed?.tipoConta || 'corrente'}
+                  onChange={(e) =>
+                    atualizarLocador({
+                      dadosBancariosTed: {
+                        ...(contrato.locador.dadosBancariosTed || {}),
+                        tipoConta: e.target.value as 'corrente' | 'poupanca'
+                      }
+                    })
+                  }
+                  className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                >
+                  <option value="corrente">Conta Corrente</option>
+                  <option value="poupanca">Conta Poupança</option>
+                </select>
                 <input
                   type="text"
                   placeholder="Banco"
@@ -1829,11 +1977,21 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 />
                 <input
                   type="text"
-                  placeholder="Titular / CPF"
-                  value={contrato.locador.dadosBancariosTed?.titular || ''}
+                  placeholder="Nome do beneficiário (opcional)"
+                  value={
+                    contrato.locador.dadosBancariosTed?.beneficiario ??
+                    contrato.locador.dadosBancariosTed?.titular ??
+                    contrato.locador.beneficiario ??
+                    ''
+                  }
                   onChange={(e) =>
                     atualizarLocador({
-                      dadosBancariosTed: { ...(contrato.locador.dadosBancariosTed || {}), titular: e.target.value }
+                      beneficiario: e.target.value,
+                      dadosBancariosTed: {
+                        ...(contrato.locador.dadosBancariosTed || {}),
+                        titular: e.target.value,
+                        beneficiario: e.target.value
+                      }
                     })
                   }
                   className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"

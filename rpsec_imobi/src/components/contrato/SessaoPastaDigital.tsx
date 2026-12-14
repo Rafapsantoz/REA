@@ -50,6 +50,84 @@ function formatarTamanhoArquivo(bytes: number): string {
   return `${(kb / 1024).toFixed(2)} MB`;
 }
 
+function lerArquivoParaAnexo(
+  file: File,
+  pastaId: string
+): Promise<{ anexo: AnexoArquivo; ignoradoPorSerDiretorio?: boolean }> {
+  return new Promise((resolve) => {
+    // Em alguns navegadores uma pasta arrastada aparece em FileList com tamanho 0 e sem MIME/extensão
+    if (file.size === 0 && !file.type && !file.name.includes('.')) {
+      resolve({
+        anexo: {
+          id: '',
+          nome: file.name,
+          categoria: 'geral',
+          pastaId,
+          tamanho: '0 B',
+          dataUpload: ''
+        },
+        ignoradoPorSerDiretorio: true
+      });
+      return;
+    }
+
+    const base: AnexoArquivo = {
+      id: `anx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      nome: file.name,
+      categoria: 'geral',
+      pastaId,
+      tipoMime: file.type || undefined,
+      tamanho: formatarTamanhoArquivo(file.size),
+      dataUpload: new Date().toLocaleDateString('pt-BR')
+    };
+
+    if (file.size <= MAX_EMBED_BYTES) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          anexo: {
+            ...base,
+            url: typeof reader.result === 'string' ? reader.result : undefined
+          }
+        });
+      };
+      reader.onerror = () => resolve({ anexo: base });
+      reader.readAsDataURL(file);
+    } else {
+      resolve({ anexo: base });
+    }
+  });
+}
+
+function lerTodasEntradasDiretorio(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
+  return new Promise((resolve) => {
+    const acumulado: FileSystemEntry[] = [];
+    const lerLote = () => {
+      reader.readEntries(
+        (lote) => {
+          if (lote.length === 0) {
+            resolve(acumulado);
+          } else {
+            acumulado.push(...lote);
+            lerLote();
+          }
+        },
+        () => resolve(acumulado)
+      );
+    };
+    lerLote();
+  });
+}
+
+function lerArquivoDeEntry(entry: FileSystemFileEntry): Promise<File | null> {
+  return new Promise((resolve) => {
+    entry.file(
+      (file) => resolve(file),
+      () => resolve(null)
+    );
+  });
+}
+
 function coletarSubarvoreIds(pastaId: string, pastas: PastaDigital[]): Set<string> {
   const ids = new Set<string>([pastaId]);
   let mudou = true;
@@ -87,6 +165,22 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       setExpandidas((prev) => ({ ...prev, [ROOT_FOLDER_ID]: true, [initialFolderId]: true }));
     }
   }, [initialFolderId]);
+
+  // Mantém diretórios da árvore expandidos automaticamente para que arquivos/pastas não fiquem escondidos
+  useEffect(() => {
+    if (pastas.length === 0) return;
+    setExpandidas((prev) => {
+      const next = { ...prev, [ROOT_FOLDER_ID]: true };
+      let mudou = !prev[ROOT_FOLDER_ID];
+      for (const p of pastas) {
+        if (next[p.id] === undefined) {
+          next[p.id] = true;
+          mudou = true;
+        }
+      }
+      return mudou ? next : prev;
+    });
+  }, [pastas]);
   const [criandoPasta, setCriandoPasta] = useState(false);
   const [nomeNovaPasta, setNomeNovaPasta] = useState('');
   const [renomeandoId, setRenomeandoId] = useState<string | null>(null);
@@ -237,51 +331,175 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     showToast(`Pasta "${alvo?.nome || 'Selecionada'}" removida.`, 'info');
   };
 
+  const garantirPastaNaLista = (
+    listaTrabalho: PastaDigital[],
+    nomePasta: string,
+    parentId: string
+  ): { pasta: PastaDigital; criadaAgora: boolean } => {
+    const existente = listaTrabalho.find(
+      (p) =>
+        (p.parentId || ROOT_FOLDER_ID) === parentId &&
+        p.nome.toLowerCase() === nomePasta.toLowerCase()
+    );
+    if (existente) return { pasta: existente, criadaAgora: false };
+
+    const nova: PastaDigital = {
+      id: `dir_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      nome: nomePasta,
+      parentId,
+      criadaEm: new Date().toLocaleDateString('pt-BR')
+    };
+    listaTrabalho.push(nova);
+    return { pasta: nova, criadaAgora: true };
+  };
+
   const processarArquivos = async (fileList: FileList | File[]) => {
     const arquivos = Array.from(fileList);
     if (arquivos.length === 0) return;
 
-    const novos: AnexoArquivo[] = await Promise.all(
-      arquivos.map(
-        (file) =>
-          new Promise<AnexoArquivo>((resolve) => {
-            const base: AnexoArquivo = {
-              id: `anx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-              nome: file.name,
-              categoria: 'geral',
-              pastaId: diretorioAtivoId,
-              tipoMime: file.type || undefined,
-              tamanho: formatarTamanhoArquivo(file.size),
-              dataUpload: new Date().toLocaleDateString('pt-BR')
-            };
+    const pastasTrabalho = [...pastas];
+    const pastasCriadasIds: string[] = [];
+    const anexosLidos: AnexoArquivo[] = [];
+    let primeiraPastaCriadaId: string | null = null;
 
-            if (file.size <= MAX_EMBED_BYTES) {
-              const reader = new FileReader();
-              reader.onload = () => {
-                resolve({
-                  ...base,
-                  url: typeof reader.result === 'string' ? reader.result : undefined
-                });
-              };
-              reader.onerror = () => resolve(base);
-              reader.readAsDataURL(file);
-            } else {
-              resolve(base);
-            }
-          })
-      )
-    );
+    for (const file of arquivos) {
+      let pastaDestino = diretorioAtivoId;
+      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+
+      if (rel && rel.includes('/')) {
+        const partes = rel.split('/').filter(Boolean);
+        partes.pop(); // remove nome do arquivo
+        let cursor = diretorioAtivoId;
+        for (const nomeDir of partes) {
+          const { pasta, criadaAgora } = garantirPastaNaLista(pastasTrabalho, nomeDir, cursor);
+          if (criadaAgora) {
+            pastasCriadasIds.push(pasta.id);
+            if (!primeiraPastaCriadaId) primeiraPastaCriadaId = pasta.id;
+          }
+          cursor = pasta.id;
+        }
+        pastaDestino = cursor;
+      }
+
+      const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, pastaDestino);
+      if (!ignoradoPorSerDiretorio) {
+        anexosLidos.push(anexo);
+      }
+    }
+
+    if (anexosLidos.length === 0 && pastasCriadasIds.length === 0) {
+      showToast('Nenhum arquivo válido encontrado. Para enviar pastas inteiras, use "Importar Pasta" ou arraste a pasta.', 'info');
+      return;
+    }
 
     onChangeContrato({
       ...contrato,
-      anexos: [...novos, ...contrato.anexos]
+      pastasDigitais: pastasTrabalho,
+      anexos: [...anexosLidos, ...contrato.anexos]
     });
+
+    if (pastasCriadasIds.length > 0) {
+      setExpandidas((prev) => {
+        const next = { ...prev, [diretorioAtivoId]: true };
+        for (const id of pastasCriadasIds) next[id] = true;
+        return next;
+      });
+      if (primeiraPastaCriadaId) {
+        setPastaAtualId(primeiraPastaCriadaId);
+      }
+    }
 
     const pastaNome = breadcrumb[breadcrumb.length - 1].nome;
     showToast(
-      novos.length === 1
-        ? `"${novos[0].nome}" anexado em ${pastaNome}.`
-        : `${novos.length} documentos anexados em ${pastaNome}.`,
+      pastasCriadasIds.length > 0
+        ? `${pastasCriadasIds.length} pasta(s) e ${anexosLidos.length} arquivo(s) importados em ${pastaNome}.`
+        : anexosLidos.length === 1
+          ? `"${anexosLidos[0].nome}" anexado em ${pastaNome}.`
+          : `${anexosLidos.length} documentos anexados em ${pastaNome}.`,
+      'success'
+    );
+  };
+
+  const processarDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setArrastando(false);
+
+    // Captura síncrona antes de qualquer await (DataTransferItemList expira após o evento)
+    const items = e.dataTransfer?.items ? Array.from(e.dataTransfer.items) : [];
+    const entries = items
+      .map((item) => item.webkitGetAsEntry?.())
+      .filter((entry): entry is FileSystemEntry => Boolean(entry));
+
+    if (entries.length === 0) {
+      if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+        await processarArquivos(e.dataTransfer.files);
+      }
+      return;
+    }
+
+    const pastasTrabalho = [...pastas];
+    const pastasImportadasIds: string[] = [];
+    const novosAnexos: AnexoArquivo[] = [];
+    let primeiroDiretorioRaizDrop: string | null = null;
+
+    const percorrerEntry = async (entry: FileSystemEntry, parentId: string, ehRaizDrop: boolean) => {
+      if (entry.isFile) {
+        const file = await lerArquivoDeEntry(entry as FileSystemFileEntry);
+        if (file) {
+          const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, parentId);
+          if (!ignoradoPorSerDiretorio) {
+            novosAnexos.push(anexo);
+          }
+        }
+        return;
+      }
+
+      if (entry.isDirectory) {
+        const dirEntry = entry as FileSystemDirectoryEntry;
+        const { pasta } = garantirPastaNaLista(pastasTrabalho, dirEntry.name, parentId);
+        pastasImportadasIds.push(pasta.id);
+        if (ehRaizDrop && !primeiroDiretorioRaizDrop) {
+          primeiroDiretorioRaizDrop = pasta.id;
+        }
+        const reader = dirEntry.createReader();
+        const filhos = await lerTodasEntradasDiretorio(reader);
+        for (const filho of filhos) {
+          await percorrerEntry(filho, pasta.id, false);
+        }
+      }
+    };
+
+    for (const entry of entries) {
+      await percorrerEntry(entry, diretorioAtivoId, true);
+    }
+
+    if (pastasImportadasIds.length === 0 && novosAnexos.length === 0) {
+      showToast('Nenhum arquivo encontrado nos itens arrastados.', 'info');
+      return;
+    }
+
+    onChangeContrato({
+      ...contrato,
+      pastasDigitais: pastasTrabalho,
+      anexos: [...novosAnexos, ...contrato.anexos]
+    });
+
+    if (pastasImportadasIds.length > 0) {
+      setExpandidas((prev) => {
+        const next = { ...prev, [diretorioAtivoId]: true };
+        for (const id of pastasImportadasIds) next[id] = true;
+        return next;
+      });
+      if (primeiroDiretorioRaizDrop) {
+        setPastaAtualId(primeiroDiretorioRaizDrop);
+      }
+    }
+
+    showToast(
+      pastasImportadasIds.length > 0
+        ? `${pastasImportadasIds.length} diretório(s) e ${novosAnexos.length} arquivo(s) importados!`
+        : `${novosAnexos.length} arquivo(s) anexado(s)!`,
       'success'
     );
   };
@@ -364,7 +582,15 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
   };
 
   return (
-    <div className="space-y-4">
+    <div
+      className="space-y-4"
+      onPaste={(e) => {
+        if (e.clipboardData?.files && e.clipboardData.files.length > 0) {
+          e.preventDefault();
+          processarArquivos(e.clipboardData.files);
+        }
+      }}
+    >
       {/* Cabeçalho e barra de ações */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -410,6 +636,21 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
             <FolderPlus className="w-4 h-4 text-amber-500" />
             <span>Nova Pasta</span>
           </button>
+
+          <label className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            <FolderOpen className="w-4 h-4 text-amber-500" />
+            <span>Importar Pasta</span>
+            <input
+              type="file"
+              multiple
+              {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+              onChange={(e) => {
+                if (e.target.files) processarArquivos(e.target.files);
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+          </label>
 
           <label className="px-3 py-1.5 bg-[#B91C1C] hover:bg-[#991B1B] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
             <UploadCloud className="w-4 h-4" />
@@ -490,21 +731,29 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
           {renderArvore(ROOT_FOLDER_ID, 1)}
         </div>
 
-        {/* Coluna Direita: Conteúdo da Pasta Atual + Drag & Drop */}
+        {/* Coluna Direita: Conteúdo da Pasta Atual + Drag & Drop recursivo de Pastas e Arquivos */}
         <div
-          onDragOver={(e) => {
+          onDragEnter={(e) => {
             e.preventDefault();
+            e.stopPropagation();
             setArrastando(true);
           }}
-          onDragLeave={() => setArrastando(false)}
-          onDrop={(e) => {
+          onDragOver={(e) => {
             e.preventDefault();
-            setArrastando(false);
-            if (e.dataTransfer.files) processarArquivos(e.dataTransfer.files);
+            e.stopPropagation();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            if (!arrastando) setArrastando(true);
           }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setArrastando(false);
+            }
+          }}
+          onDrop={processarDrop}
           className={`md:col-span-8 bg-slate-50 dark:bg-slate-950 border rounded-xl p-4 space-y-3 min-h-[300px] transition-colors ${
             arrastando
-              ? 'border-[#B91C1C] bg-rose-50/40 dark:bg-rose-950/20'
+              ? 'border-[#B91C1C] ring-2 ring-[#B91C1C]/30 bg-rose-50/40 dark:bg-rose-950/20'
               : 'border-slate-200 dark:border-slate-800'
           }`}
         >
@@ -871,7 +1120,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
                   Pasta "{breadcrumb[breadcrumb.length - 1].nome}" vazia
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Crie subpastas em <strong>Nova Pasta</strong>, clique em <strong>Anexar Documento(s)</strong> ou arraste arquivos do seu computador para cá.
+                  Crie subpastas em <strong>Nova Pasta</strong>, clique em <strong>Anexar Documento(s)</strong>, <strong>Importar Pasta</strong>, arraste arquivos ou pastas inteiras para cá ou cole com <kbd className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px]">Ctrl+V</kbd>.
                 </p>
               </div>
             )

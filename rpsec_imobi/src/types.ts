@@ -93,6 +93,7 @@ export interface Testemunha {
   nome: string;
   cpf: string;
   email: string;
+  telefone?: string;
   estadoCivil?: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
   docRgCpfCnh?: boolean;
   comprovanteEndereco?: boolean;
@@ -161,6 +162,7 @@ export interface GarantidorDetalhe {
   comprovacaoRendaIrpfAmbos?: boolean;
   imovelGarantiaEndereco?: string;
   matriculaOuReferencia?: string;
+  somarNoAluguel?: boolean;
   conferido: boolean;
   obs: string;
 }
@@ -242,6 +244,8 @@ export interface ChecklistAbertura {
   pastaArquivoCriada?: boolean;
   lancadoNoPrograma: boolean;
   obsGerais: string;
+  whatsappMensagemInteressado?: string;
+  whatsappMensagemProprietario?: string;
 }
 
 export interface ChecklistEncerramento {
@@ -424,6 +428,7 @@ export interface ContratoLocacaoCompleto {
   id: string;
   numeroOrdem: string; // Ex: "85"
   imovelId: number;
+  imovelCep?: string;
   imovelEndereco: string;
   imovelBairro: string;
   imovelCidade: string;
@@ -431,6 +436,7 @@ export interface ContratoLocacaoCompleto {
   corretorResponsavel?: string; // Nome ou ID do corretor principal
   corretoresResponsaveis?: string[]; // Lista de corretores responsáveis (pode ser mais de um)
   comissoesPagas?: Record<string, boolean>; // Status de pagamento da comissão por corretor
+  obsComissao?: string;
   
   status: StatusContrato; // 'pendente' | 'ativo' | 'encerrado'
   processoAtivo: ProcessoContrato; // 'abertura' | 'encerramento'
@@ -450,11 +456,14 @@ export interface ContratoLocacaoCompleto {
     email: string;
     formaRecebimento?: FormaRecebimento;
     dadosBancariosPix: string;
+    beneficiario?: string;
     dadosBancariosTed?: {
       banco?: string;
       agencia?: string;
       conta?: string;
+      tipoConta?: 'corrente' | 'poupanca';
       titular?: string;
+      beneficiario?: string;
     };
     empresa?: PessoaJuridicaDados;
     conjuge?: ConjugeDados;
@@ -489,7 +498,11 @@ export interface ContratoLocacaoCompleto {
     valorDiversos?: number;
     valorCondominio?: number;
     valorIptu?: number;
+    valorDebito?: number;
+    tipoDebito?: 'acrescentar' | 'descontar';
+    taxaBoletoTipo?: 'porcentagem' | 'real';
     taxaBoletoPorcentagem?: number;
+    taxaBoletoValorFixo?: number;
     taxaPrimeiraLocacaoPorcentagem?: number;
     taxaAdmPorcentagem: number;
     vencimentoDia: number;
