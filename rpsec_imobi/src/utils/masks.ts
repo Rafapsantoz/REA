@@ -64,6 +64,22 @@ export function maskData(value: string): string {
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
+export function brToIsoDate(br?: string): string {
+  if (!br) return '';
+  const match = br.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return '';
+  const [, dia, mes, ano] = match;
+  return `${ano}-${mes}-${dia}`;
+}
+
+export function isoToBrDate(iso?: string): string {
+  if (!iso) return '';
+  const match = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return '';
+  const [, ano, mes, dia] = match;
+  return `${dia}/${mes}/${ano}`;
+}
+
 export type StatusChecagemCampo = 'vazio' | 'valido' | 'invalido';
 
 export function checarTelefone(value?: string): StatusChecagemCampo {

@@ -44,6 +44,7 @@ import {
   gerarMensagemWhatsAppProprietario,
   parsearRespostaWhatsApp
 } from '../../utils/whatsappFicha';
+import { HistoricoCpfAlert } from './HistoricoCpfAlert';
 import { useToast } from '../Toast';
 
 interface SessaoPartesContratoProps {
@@ -1023,6 +1024,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   />
                 </div>
               </div>
+
+              <HistoricoCpfAlert cpf={contrato.locatario.cpf} />
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <div className="sm:col-span-2">

@@ -566,6 +566,73 @@ export async function excluirPastaArquivoSupabase(id: string): Promise<void> {
   if (error) throw error;
 }
 
+export interface HistoricoCpfEncerrado {
+  contratoId: string;
+  numeroOrdem: string;
+  imovelEndereco: string;
+  imovelCidade: string;
+  locatarioNome: string;
+  dataSaida: string;
+  obsSaida: string;
+  vistoriaStatus?: string;
+  notaPromissoriaStatus?: string;
+}
+
+function extrairDigitos(valor?: string): string {
+  return (valor || '').replace(/\D/g, '');
+}
+
+function contratoEncerradoContemCpf(contrato: ContratoLocacaoCompleto, cpfLimpo: string): boolean {
+  if (contrato.status !== 'encerrado' || cpfLimpo.length !== 11) return false;
+  if (extrairDigitos(contrato.locatario?.cpf) === cpfLimpo) return true;
+  if (extrairDigitos(contrato.segundoLocatario?.cpf) === cpfLimpo) return true;
+  if (contrato.locatariosAdicionais?.some((loc) => extrairDigitos(loc.cpf) === cpfLimpo)) return true;
+  return false;
+}
+
+export async function buscarHistoricoEncerramentoPorCpf(
+  cpf: string,
+  contratosLocais: ContratoLocacaoCompleto[] = []
+): Promise<HistoricoCpfEncerrado[]> {
+  const cpfLimpo = extrairDigitos(cpf);
+  if (cpfLimpo.length !== 11) return [];
+
+  let baseContratos: ContratoLocacaoCompleto[] = contratosLocais;
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('contratos')
+      .select('*')
+      .eq('empresa_id', EMPRESA_ID_PADRAO)
+      .eq('status', 'encerrado')
+      .order('created_at', { ascending: false });
+
+    if (!error && Array.isArray(data)) {
+      const doBanco = data.map((row) => mapContratoFromRow(row as ContratoRow));
+      const idsBanco = new Set(doBanco.map((c) => c.id));
+      baseContratos = [...doBanco, ...contratosLocais.filter((c) => !idsBanco.has(c.id))];
+    }
+  }
+
+  return baseContratos
+    .filter((c) => contratoEncerradoContemCpf(c, cpfLimpo))
+    .map((c) => ({
+      contratoId: c.id,
+      numeroOrdem: c.numeroOrdem,
+      imovelEndereco: c.imovelEndereco,
+      imovelCidade: c.imovelCidade,
+      locatarioNome: c.locatario?.nome || '',
+      dataSaida:
+        c.checklistEncerramento?.dataFinalLocacao ||
+        c.checklistEncerramento?.comunicacaoDataSaida ||
+        c.vigencia?.fim ||
+        '',
+      obsSaida: (c.checklistEncerramento?.obsSaida || '').trim(),
+      vistoriaStatus: c.checklistEncerramento?.vistoriaStatus,
+      notaPromissoriaStatus: c.checklistEncerramento?.notaPromissoriaStatus
+    }));
+}
+
 export async function obterVinculoUsuarioEmpresa(userId: string): Promise<{ nome: string; cargo: string; avatar: string } | null> {
   if (!supabase) return null;
   const { data, error } = await supabase

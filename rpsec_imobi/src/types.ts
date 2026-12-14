@@ -248,7 +248,23 @@ export interface ChecklistAbertura {
   whatsappMensagemProprietario?: string;
 }
 
+export type StatusVistoriaSaida = 'pendente' | 'aprovada' | 'aprovado_com_ressalvas' | 'reprovada';
+export type StatusBaixaUtilidade = 'pendente' | 'solicitado' | 'finalizado' | 'nao_aplicavel';
+export type StatusBaixaSeguro = 'pendente' | 'em_andamento' | 'baixado' | 'nao_aplicavel';
+export type StatusNotaPromissoriaEncerramento = 'em_aberto' | 'baixado' | 'nota_protestada';
+
+export interface OrcamentoReparoItem {
+  id: number; // 1 a 3
+  fornecedor: string;
+  descricao: string;
+  valor: number;
+  selecionado?: boolean;
+  concluido?: boolean;
+}
+
 export interface ChecklistEncerramento {
+  comunicacaoFeita?: boolean;
+  reciboEntregaChavesAssinado?: boolean;
   comunicacaoDataSolicitada: string;
   comunicacaoDataSaida: string;
   comunicacaoMotivo: string;
@@ -256,6 +272,7 @@ export interface ChecklistEncerramento {
 
   vistoriaSaidaRealizada: boolean;
   vistoriaSaidaData: string;
+  vistoriaStatus?: StatusVistoriaSaida;
   vistoriaSaidaFotosDevolucao: boolean;
   vistoriaSaidaComparadoEntrada: boolean;
   vistoriaSaidaObs: string;
@@ -264,22 +281,50 @@ export interface ChecklistEncerramento {
   orcamentoReparosDescricao: string;
   orcamentoReparosValor: number;
   orcamentoReparosAprovadoInquilino: boolean;
+  orcamentosReparos?: OrcamentoReparoItem[];
+  reparosFeitos?: boolean;
 
   baixaFaturaAguaLeituraFinal: string;
   baixaFaturaAguaQuitada: boolean;
   baixaFaturaAguaConcluida: boolean;
+  baixaFaturaAguaDataSolicitacao?: string;
+  baixaFaturaAguaStatus?: StatusBaixaUtilidade;
+  baixaFaturaAguaObs?: string;
 
   baixaFaturaCpflLeituraFinal: string;
   baixaFaturaCpflQuitada: boolean;
   baixaFaturaCpflConcluida: boolean;
+  baixaFaturaCpflDataSolicitacao?: string;
+  baixaFaturaCpflStatus?: StatusBaixaUtilidade;
+  baixaFaturaCpflObs?: string;
 
   boletimOcorrenciaHouve: boolean;
+  boletimOcorrenciaNaoHouve?: boolean;
   boletimOcorrenciaNumero: string;
   boletimOcorrenciaMotivo: string;
+  boletimOcorrenciaData?: string;
+  boletimOcorrenciaStatus?: 'pendente' | 'em_andamento' | 'sem_ocorrencia' | 'finalizado';
+  boletimOcorrenciaObs?: string;
+  boletimOcorrenciaDataOk?: boolean;
+  boletimOcorrenciaStatusOk?: boolean;
+  boletimOcorrenciaObsOk?: boolean;
 
   baixaSeguroGarantidor: boolean;
+  baixaSeguroDataContato?: string;
+  baixaSeguroStatus?: StatusBaixaSeguro;
+  baixaSeguroObs?: string;
+
   baixaSeguroIncendio: boolean;
+  baixaSeguroIncendioDataContato?: string;
+  baixaSeguroIncendioStatus?: StatusBaixaSeguro;
+  baixaSeguroIncendioObs?: string;
+
   baixaNotaPromissoria: boolean;
+  naoHouvePromissoria?: boolean;
+  notaPromissoriaDataBaixa?: string;
+  notaPromissoriaStatus?: StatusNotaPromissoriaEncerramento;
+  notaPromissoriaObs?: string;
+
   baixaNoPrograma: boolean;
 
   reembolsoCaucaoValorInicial: number;
@@ -288,6 +333,9 @@ export interface ChecklistEncerramento {
   reembolsoCaucaoValorDevolvido: number;
   reembolsoCaucaoPago: boolean;
   reembolsoCaucaoTermoAssinado: boolean;
+  reembolsoData?: string;
+  reembolsoStatusPagamento?: 'pendente' | 'pago' | 'nao_aplicavel';
+  reembolsoCaucaoObs?: string;
 
   dataFinalLocacao: string;
   obsSaida: string;

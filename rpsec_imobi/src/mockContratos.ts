@@ -499,12 +499,15 @@ export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
       obsGerais: "Locação concluída sem ocorrências."
     },
     checklistEncerramento: {
+      comunicacaoFeita: true,
+      reciboEntregaChavesAssinado: true,
       comunicacaoDataSolicitada: "01/07/2025",
       comunicacaoDataSaida: "31/07/2025",
       comunicacaoMotivo: "Transferência de cidade a trabalho pelo empregador",
       comunicacaoObs: "Aviso prévio cumprido integralmente no prazo de 30 dias.",
       vistoriaSaidaRealizada: true,
       vistoriaSaidaData: "30/07/2025",
+      vistoriaStatus: "aprovada",
       vistoriaSaidaFotosDevolucao: true,
       vistoriaSaidaComparadoEntrada: true,
       vistoriaSaidaObs: "Imóvel entregue em perfeito estado, pequeno reparo de pintura na sala executado pelo inquilino.",
@@ -512,18 +515,30 @@ export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
       orcamentoReparosDescricao: "Sem danos estruturais; pintura refeita pelo próprio locatário antes da entrega.",
       orcamentoReparosValor: 0,
       orcamentoReparosAprovadoInquilino: true,
+      reparosFeitos: true,
       baixaFaturaAguaLeituraFinal: "13.410 m³",
       baixaFaturaAguaQuitada: true,
       baixaFaturaAguaConcluida: true,
+      baixaFaturaAguaDataSolicitacao: "31/07/2025",
+      baixaFaturaAguaStatus: "finalizado",
       baixaFaturaCpflLeituraFinal: "9.890 kWh",
       baixaFaturaCpflQuitada: true,
       baixaFaturaCpflConcluida: true,
+      baixaFaturaCpflDataSolicitacao: "31/07/2025",
+      baixaFaturaCpflStatus: "finalizado",
       boletimOcorrenciaHouve: false,
+      boletimOcorrenciaNaoHouve: true,
+      boletimOcorrenciaDataOk: true,
+      boletimOcorrenciaStatusOk: true,
+      boletimOcorrenciaObsOk: true,
       boletimOcorrenciaNumero: "",
       boletimOcorrenciaMotivo: "",
       baixaSeguroGarantidor: true,
+      baixaSeguroStatus: "baixado",
       baixaSeguroIncendio: true,
+      baixaSeguroIncendioStatus: "baixado",
       baixaNotaPromissoria: true, // Promissória devolvida e assinada recibo de devolução
+      notaPromissoriaStatus: "baixado",
       baixaNoPrograma: true,
       reembolsoCaucaoValorInicial: 5400,
       reembolsoCaucaoDescontoReparos: 0,
@@ -531,6 +546,8 @@ export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
       reembolsoCaucaoValorDevolvido: 5400,
       reembolsoCaucaoPago: true,
       reembolsoCaucaoTermoAssinado: true,
+      reembolsoData: "31/07/2025",
+      reembolsoStatusPagamento: "pago",
       dataFinalLocacao: "31/07/2025",
       obsSaida: "Encerramento amigável com 100% de quitação mútua e chaves devolvidas."
     },
@@ -666,32 +683,79 @@ export function calcularProgressoEncerramento(contrato: ContratoLocacaoCompleto)
   let concluidos = 0;
   const total = 13;
 
-  // 1. Comunicação de quebra / aviso prévio
-  if (c.comunicacaoDataSolicitada && c.comunicacaoDataSaida) concluidos++; else pendencias.push("Data solicitada e data de saída agendada");
-  // 2. Vistoria de Saída realizada
-  if (c.vistoriaSaidaRealizada) concluidos++; else pendencias.push("Realização da Vistoria de Saída");
-  // 3. Fotos de devolução anexadas
-  if (c.vistoriaSaidaFotosDevolucao) concluidos++; else pendencias.push("Fotos da Vistoria de Devolução Anexadas");
-  // 4. Comparativo de entrada e saída
-  if (c.vistoriaSaidaComparadoEntrada) concluidos++; else pendencias.push("Comparação com Laudo de Entrada");
-  // 5. Orçamento de Reparos conferido/aprovado
-  if (!c.orcamentoReparosNecessita || (c.orcamentoReparosNecessita && c.orcamentoReparosAprovadoInquilino)) concluidos++; else pendencias.push("Aprovação/Quitação de Orçamento de Reparos");
+  // 1. Comunicado de saída realizado
+  const comunicadoOk = Boolean(c.comunicacaoFeita) || Boolean(c.comunicacaoDataSolicitada && c.comunicacaoDataSaida);
+  if (comunicadoOk) concluidos++; else pendencias.push("Comunicado de saída realizado");
+
+  // 2. Recibo de entrega de chaves assinado
+  if (c.reciboEntregaChavesAssinado) concluidos++; else pendencias.push("Recibo de entrega de chaves assinado");
+
+  // 3. Vistoria do Imóvel realizada
+  if (c.vistoriaSaidaRealizada) concluidos++; else pendencias.push("Vistoria do imóvel realizada");
+
+  // 4. Status da Vistoria (só fica OK quando aprovada)
+  const vistoriaAprovada = c.vistoriaStatus === 'aprovada';
+  if (vistoriaAprovada) concluidos++; else pendencias.push("Vistoria com status Aprovada");
+
+  // 5. Reparos feitos (se reprovada ou necessita reparos)
+  const precisaReparo = c.vistoriaStatus === 'reprovada' || Boolean(c.orcamentoReparosNecessita);
+  const reparoConcluido = !precisaReparo || Boolean(c.reparosFeitos);
+  if (reparoConcluido) concluidos++; else pendencias.push("Reparos necessários marcados como feitos");
+
   // 6. Baixa Fatura Água
-  if (c.baixaFaturaAguaQuitada && c.baixaFaturaAguaConcluida) concluidos++; else pendencias.push("Baixa e Quitação da Conta Final de Água");
-  // 7. Baixa Fatura CPFL
-  if (c.baixaFaturaCpflQuitada && c.baixaFaturaCpflConcluida) concluidos++; else pendencias.push("Baixa e Quitação da Conta Final de Luz (CPFL)");
-  // 8. B.O. (se aplicável conferido)
-  concluidos++; // Item de conferência
-  // 9. Baixa Seguros / Garantidor
-  if (c.baixaSeguroGarantidor) concluidos++; else pendencias.push("Baixa de Seguro Garantidor / Fiador");
+  const aguaOk =
+    c.baixaFaturaAguaStatus === 'finalizado' ||
+    c.baixaFaturaAguaStatus === 'nao_aplicavel' ||
+    (c.baixaFaturaAguaQuitada && c.baixaFaturaAguaConcluida);
+  if (aguaOk) concluidos++; else pendencias.push("Baixa da fatura de água (SABESP)");
+
+  // 7. Baixa Fatura Energia (CPFL)
+  const energiaOk =
+    c.baixaFaturaCpflStatus === 'finalizado' ||
+    c.baixaFaturaCpflStatus === 'nao_aplicavel' ||
+    (c.baixaFaturaCpflQuitada && c.baixaFaturaCpflConcluida);
+  if (energiaOk) concluidos++; else pendencias.push("Baixa da fatura de energia (CPFL)");
+
+  // 8. Boletim de Ocorrência (Não houve ocorrência baixa geral ou 3 campos conferidos)
+  const boOk =
+    Boolean(c.boletimOcorrenciaNaoHouve) ||
+    (Boolean(c.boletimOcorrenciaDataOk) && Boolean(c.boletimOcorrenciaStatusOk) && Boolean(c.boletimOcorrenciaObsOk));
+  if (boOk) concluidos++; else pendencias.push("Boletim de Ocorrência (Data / Status / Obs ou Não houve)");
+
+  // 9. Baixa Seguradora / Garantidor
+  const seguradoraOk =
+    c.baixaSeguroStatus === 'baixado' ||
+    c.baixaSeguroStatus === 'nao_aplicavel' ||
+    Boolean(c.baixaSeguroGarantidor);
+  if (seguradoraOk) concluidos++; else pendencias.push("Baixa na Seguradora / Garantidor");
+
   // 10. Baixa Seguro Incêndio
-  if (c.baixaSeguroIncendio) concluidos++; else pendencias.push("Baixa e Cancelamento da Apólice de Incêndio");
-  // 11. Baixa Nota Promissória
-  if (c.baixaNotaPromissoria) concluidos++; else pendencias.push("Devolução/Cancelamento da Nota Promissória");
-  // 12. Reembolso do Caução & Termo de Quitação Assinado
-  if (c.reembolsoCaucaoTermoAssinado && (c.reembolsoCaucaoValorDevolvido === 0 || c.reembolsoCaucaoPago)) concluidos++; else pendencias.push("Termo de Quitação Assinado & Devolução do Saldo de Caução");
-  // 13. Baixa no Programa
-  if (c.baixaNoPrograma) concluidos++; else pendencias.push("Baixa no Sistema de Cobrança");
+  const seguroIncendioOk =
+    c.baixaSeguroIncendioStatus === 'baixado' ||
+    c.baixaSeguroIncendioStatus === 'nao_aplicavel' ||
+    Boolean(c.baixaSeguroIncendio);
+  if (seguroIncendioOk) concluidos++; else pendencias.push("Baixa no Seguro Incêndio");
+
+  // 11. Nota Promissória
+  const promissoriaOk =
+    Boolean(c.naoHouvePromissoria) ||
+    c.notaPromissoriaStatus === 'baixado' ||
+    c.notaPromissoriaStatus === 'nota_protestada' ||
+    (!c.notaPromissoriaStatus && Boolean(c.baixaNotaPromissoria));
+  if (promissoriaOk) concluidos++; else pendencias.push("Baixa / situação da Nota Promissória");
+
+  // 12. Caução / Capitalização
+  const tiposGarantiaAtivos = obterTiposGarantiaAtivos(contrato.checklistAbertura);
+  const temCaucaoOuCapitalizacao =
+    tiposGarantiaAtivos.includes('caucao') || tiposGarantiaAtivos.includes('capitalizacao');
+  const caucaoOk =
+    c.reembolsoStatusPagamento === 'pago' ||
+    c.reembolsoStatusPagamento === 'nao_aplicavel' ||
+    (!c.reembolsoStatusPagamento && (Boolean(c.reembolsoCaucaoPago) || !temCaucaoOuCapitalizacao));
+  if (caucaoOk) concluidos++; else pendencias.push("Reembolso Caução / Capitalização (Pago ou N/A)");
+
+  // 13. Baixa Geral no Sistema Financeiro
+  if (c.baixaNoPrograma) concluidos++; else pendencias.push("Baixa Geral no Sistema Financeiro");
 
   const porcentagem = Math.round((concluidos / total) * 100);
   const estaAptoParaEncerrar = concluidos === total;

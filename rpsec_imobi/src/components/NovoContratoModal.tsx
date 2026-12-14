@@ -5,6 +5,7 @@ import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores'
 import { maskCep, maskCpf, maskCnpj, maskTelefone, checarEmail, checarTelefone } from '../utils/masks';
 import { buscarEnderecoPorCep } from '../utils/cep';
 import { calcularComissaoCorretor, calcularComposicaoAluguel } from '../utils/comissoes';
+import { HistoricoCpfAlert } from './contrato/HistoricoCpfAlert';
 import { useToast } from './Toast';
 
 interface PessoaJuridicaFormState {
@@ -673,12 +674,15 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         obsGerais: ''
       },
       checklistEncerramento: {
+        comunicacaoFeita: false,
+        reciboEntregaChavesAssinado: false,
         comunicacaoDataSolicitada: "",
         comunicacaoDataSaida: "",
         comunicacaoMotivo: "",
         comunicacaoObs: "",
         vistoriaSaidaRealizada: false,
         vistoriaSaidaData: "",
+        vistoriaStatus: "pendente",
         vistoriaSaidaFotosDevolucao: false,
         vistoriaSaidaComparadoEntrada: false,
         vistoriaSaidaObs: "",
@@ -686,25 +690,51 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
         orcamentoReparosDescricao: "",
         orcamentoReparosValor: 0,
         orcamentoReparosAprovadoInquilino: false,
+        reparosFeitos: false,
         baixaFaturaAguaLeituraFinal: "",
         baixaFaturaAguaQuitada: false,
         baixaFaturaAguaConcluida: false,
+        baixaFaturaAguaDataSolicitacao: "",
+        baixaFaturaAguaStatus: "pendente",
+        baixaFaturaAguaObs: "",
         baixaFaturaCpflLeituraFinal: "",
         baixaFaturaCpflQuitada: false,
         baixaFaturaCpflConcluida: false,
+        baixaFaturaCpflDataSolicitacao: "",
+        baixaFaturaCpflStatus: "pendente",
+        baixaFaturaCpflObs: "",
         boletimOcorrenciaHouve: false,
+        boletimOcorrenciaNaoHouve: false,
+        boletimOcorrenciaDataOk: false,
+        boletimOcorrenciaStatusOk: false,
+        boletimOcorrenciaObsOk: false,
         boletimOcorrenciaNumero: "",
         boletimOcorrenciaMotivo: "",
+        boletimOcorrenciaData: "",
+        boletimOcorrenciaStatus: "pendente",
+        boletimOcorrenciaObs: "",
         baixaSeguroGarantidor: false,
+        baixaSeguroDataContato: "",
+        baixaSeguroStatus: "pendente",
+        baixaSeguroObs: "",
         baixaSeguroIncendio: false,
+        baixaSeguroIncendioDataContato: "",
+        baixaSeguroIncendioStatus: "pendente",
+        baixaSeguroIncendioObs: "",
         baixaNotaPromissoria: false,
+        naoHouvePromissoria: false,
+        notaPromissoriaDataBaixa: "",
+        notaPromissoriaStatus: "em_aberto",
+        notaPromissoriaObs: "",
         baixaNoPrograma: false,
-        reembolsoCaucaoValorInicial: aluguelValor * 3,
+        reembolsoCaucaoValorInicial: 0,
         reembolsoCaucaoDescontoReparos: 0,
         reembolsoCaucaoDescontoFaturas: 0,
         reembolsoCaucaoValorDevolvido: 0,
         reembolsoCaucaoPago: false,
         reembolsoCaucaoTermoAssinado: false,
+        reembolsoData: "",
+        reembolsoCaucaoObs: "",
         dataFinalLocacao: "",
         obsSaida: ""
       },
@@ -1166,6 +1196,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   />
                 </div>
               )}
+              {locatarioTipoPessoa === 'fisica' && (
+                <HistoricoCpfAlert cpf={locatarioCpf} contratosLocais={contratos} />
+              )}
             </div>
 
             {locatariosAdicionais.map((loc, idx) => (
@@ -1218,6 +1251,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
+                <HistoricoCpfAlert cpf={loc.cpf} contratosLocais={contratos} />
               </div>
             ))}
           </div>
