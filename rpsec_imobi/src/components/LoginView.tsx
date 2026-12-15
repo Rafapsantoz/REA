@@ -19,29 +19,47 @@ interface LoginViewProps {
 }
 
 const ALIAS_USUARIOS: Record<string, { email: string; nomeFallback: string; cargoFallback: string; avatarFallback: string }> = {
-  manuel: {
-    email: 'manuel@teste.com.br',
-    nomeFallback: 'Manoel Jerônimo',
-    cargoFallback: 'Diretor e responsável técnico',
-    avatarFallback: 'M'
-  },
-  'manuel@teste.com.br': {
-    email: 'manuel@teste.com.br',
+  manoel: {
+    email: 'manoel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
     cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   'manoel@teste.com.br': {
-    email: 'manuel@teste.com.br',
+    email: 'manoel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
     cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   'manoel.jeronimo@imobiliariajeronimo.com.br': {
-    email: 'manuel@teste.com.br',
+    email: 'manoel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
     cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
+  },
+  manuel: {
+    email: 'manoel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor e responsável técnico',
+    avatarFallback: 'M'
+  },
+  'manuel@teste.com.br': {
+    email: 'manoel@teste.com.br',
+    nomeFallback: 'Manoel Jerônimo',
+    cargoFallback: 'Diretor e responsável técnico',
+    avatarFallback: 'M'
+  },
+  emir: {
+    email: 'emir@teste.com.br',
+    nomeFallback: 'Emir',
+    cargoFallback: 'Diretor e responsável técnico',
+    avatarFallback: 'E'
+  },
+  'emir@teste.com.br': {
+    email: 'emir@teste.com.br',
+    nomeFallback: 'Emir',
+    cargoFallback: 'Diretor e responsável técnico',
+    avatarFallback: 'E'
   },
   rafael: {
     email: 'rafael@rpsecti.com.br',
