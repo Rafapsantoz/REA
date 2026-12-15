@@ -1,14 +1,15 @@
 import React from 'react';
-import { Sun, Moon, FileText, Shield, LogOut, FolderOpen } from 'lucide-react';
+import { Sun, Moon, FileText, Shield, LogOut, FolderOpen, Wallet } from 'lucide-react';
 import { DadosImobiliaria } from '../types';
 
 interface NavbarProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  currentTab: 'contratos' | 'arquivos' | 'admin';
-  onTabChange: (tab: 'contratos' | 'arquivos' | 'admin') => void;
+  currentTab: 'contratos' | 'comissoes' | 'arquivos' | 'admin';
+  onTabChange: (tab: 'contratos' | 'comissoes' | 'arquivos' | 'admin') => void;
   totalCorretores?: number;
   totalPastasArquivo?: number;
+  totalComissoesPendentes?: number;
   usuarioLogado?: { nome: string; email: string; cargo: string; avatar: string } | null;
   onLogout?: () => void;
   dadosEmpresa?: DadosImobiliaria;
@@ -21,6 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTabChange,
   totalCorretores = 0,
   totalPastasArquivo = 0,
+  totalComissoesPendentes = 0,
   usuarioLogado,
   onLogout,
   dadosEmpresa
@@ -71,6 +73,28 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <FileText className="w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0" />
               <span>Contratos</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onTabChange('comissoes')}
+              className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                currentTab === 'comissoes'
+                  ? 'bg-white dark:bg-[#1C212B] text-[#141619] dark:text-white shadow-xs'
+                  : 'text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white'
+              }`}
+            >
+              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Comissões</span>
+              {totalComissoesPendentes > 0 && (
+                <span className={`text-xs px-1.5 py-0.5 rounded tabular-nums font-bold ${
+                  currentTab === 'comissoes'
+                    ? 'bg-[#B91C1C] text-white'
+                    : 'bg-[#E2DFD7] dark:bg-[#252B37] text-[#141619] dark:text-slate-300'
+                }`}>
+                  {totalComissoesPendentes}
+                </span>
+              )}
             </button>
 
             <button

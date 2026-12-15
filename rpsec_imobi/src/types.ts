@@ -568,6 +568,7 @@ export interface ContratoLocacaoCompleto {
   checklistEncerramento: ChecklistEncerramento;
   pastasDigitais?: PastaDigital[];
   anexos: AnexoArquivo[];
+  dataCriacao?: string;
 }
 
 export interface PastaArquivoContrato {
@@ -591,4 +592,36 @@ export interface DadosImobiliaria {
   endereco?: string;
   cidade: string;
   observacaoSede: string;
+}
+
+export type TipoMovimentoComissao = 'credito' | 'debito';
+export type StatusMovimentoComissao = 'pendente' | 'compensado';
+
+export interface ComissaoMovimento {
+  id: string;
+  competencia: string; // Ex: "2026-12"
+  corretorNome: string;
+  tipo: TipoMovimentoComissao;
+  descricao: string;
+  valor: number;
+  dataLancamento: string; // DD/MM/AAAA
+  contratoNumero?: string;
+  status: StatusMovimentoComissao;
+  observacao?: string;
+  criadoEm?: string;
+}
+
+export interface ComissaoFechamentoMensal {
+  id: string;
+  competencia: string; // Ex: "2026-12"
+  corretorNome: string;
+  status: 'aberto' | 'fechado';
+  incluiuEmAbertura: boolean;
+  totalContratos: number;
+  totalCreditos: number;
+  totalDebitos: number;
+  valorLiquido: number;
+  totalContratosQtd: number;
+  observacao?: string;
+  fechadoEm?: string;
 }

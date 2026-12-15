@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { DesktopView } from './components/DesktopView';
+import { FechamentoComissoesView } from './components/FechamentoComissoesView';
 import { ExploradorArquivosView, contratoPossuiPastaArquivo } from './components/ExploradorArquivosView';
 import { AdminView } from './components/AdminView';
 import { LoginView } from './components/LoginView';
@@ -10,6 +11,8 @@ import { INITIAL_CORRETORES, carregarCargosDoStorage } from './mockCorretores';
 import {
   CargoFuncao,
   Cliente,
+  ComissaoFechamentoMensal,
+  ComissaoMovimento,
   ContratoLocacaoCompleto,
   Corretor,
   DadosImobiliaria,
@@ -20,15 +23,19 @@ import {
 } from './types';
 import { ToastProvider, useToast } from './components/Toast';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { contratoTemComissaoPendente } from './utils/comissoes';
 import {
   adicionarCargoSupabase,
   atualizarCargoPerfilSupabase,
   carregarDadosHomologacao,
+  excluirComissaoMovimentoSupabase,
   excluirContratoSupabase,
   excluirCorretorSupabase,
   excluirPastaArquivoSupabase,
   obterVinculoUsuarioEmpresa,
   removerCargoSupabase,
+  salvarComissaoFechamentoSupabase,
+  salvarComissaoMovimentoSupabase,
   salvarContratoSupabase,
   salvarCorretorSupabase,
   salvarEmpresaSupabase,
@@ -119,7 +126,33 @@ function AppConteudo() {
     return contratos.filter(contratoPossuiPastaArquivo).map(contratoParaPastaArquivo);
   });
 
-  const [currentTab, setCurrentTab] = useState<'contratos' | 'arquivos' | 'admin'>('contratos');
+  const [currentTab, setCurrentTab] = useState<'contratos' | 'comissoes' | 'arquivos' | 'admin'>('contratos');
+
+  const [comissaoMovimentos, setComissaoMovimentos] = useState<ComissaoMovimento[]>(() => {
+    if (isSupabaseConfigured) return [];
+    const saved = localStorage.getItem('rpsec_imobi_comissao_movimentos');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Falha ao restaurar movimentos de comissão:', e);
+      }
+    }
+    return [];
+  });
+
+  const [comissaoFechamentos, setComissaoFechamentos] = useState<ComissaoFechamentoMensal[]>(() => {
+    if (isSupabaseConfigured) return [];
+    const saved = localStorage.getItem('rpsec_imobi_comissao_fechamentos');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Falha ao restaurar fechamentos de comissão:', e);
+      }
+    }
+    return [];
+  });
 
   const [corretores, setCorretores] = useState<Corretor[]>(() => {
     const saved = localStorage.getItem('rpsec_imobi_corretores');
@@ -185,6 +218,14 @@ function AppConteudo() {
     localStorage.setItem('rpsec_imobi_empresa', JSON.stringify(dadosEmpresa));
   }, [dadosEmpresa]);
 
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_comissao_movimentos', JSON.stringify(comissaoMovimentos));
+  }, [comissaoMovimentos]);
+
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_comissao_fechamentos', JSON.stringify(comissaoFechamentos));
+  }, [comissaoFechamentos]);
+
   const sincronizarComSupabase = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) return;
 
@@ -217,6 +258,8 @@ function AppConteudo() {
       setImoveis(dados.imoveis);
       setClientes(dados.clientes);
       setVisitas(dados.visitas);
+      setComissaoMovimentos(dados.comissaoMovimentos);
+      setComissaoFechamentos(dados.comissaoFechamentos);
     } catch (err) {
       console.error('Falha ao carregar dados do Supabase:', err);
       showToast('Falha ao sincronizar com o banco Supabase. Usando cache local.', 'error');
@@ -433,6 +476,40 @@ function AppConteudo() {
     persistirNaNuvem(removerCargoSupabase(nomeCargo), `remoção do cargo ${nomeCargo}`);
   };
 
+  const handleSaveMovimentoComissao = (movimento: ComissaoMovimento) => {
+    setComissaoMovimentos(prev => {
+      const existe = prev.some(m => m.id === movimento.id);
+      return existe ? prev.map(m => (m.id === movimento.id ? movimento : m)) : [movimento, ...prev];
+    });
+    persistirNaNuvem(salvarComissaoMovimentoSupabase(movimento), `lançamento de comissão (${movimento.descricao})`);
+  };
+
+  const handleDeleteMovimentoComissao = (id: string) => {
+    setComissaoMovimentos(prev => prev.filter(m => m.id !== id));
+    persistirNaNuvem(excluirComissaoMovimentoSupabase(id), 'exclusão do lançamento de comissão');
+  };
+
+  const handleSaveFechamentoComissao = (fechamento: ComissaoFechamentoMensal) => {
+    setComissaoFechamentos(prev => {
+      const existe = prev.some(
+        f =>
+          f.id === fechamento.id ||
+          (f.competencia === fechamento.competencia &&
+            f.corretorNome.toLowerCase() === fechamento.corretorNome.toLowerCase())
+      );
+      return existe
+        ? prev.map(f =>
+            f.id === fechamento.id ||
+            (f.competencia === fechamento.competencia &&
+              f.corretorNome.toLowerCase() === fechamento.corretorNome.toLowerCase())
+              ? fechamento
+              : f
+          )
+        : [fechamento, ...prev];
+    });
+    persistirNaNuvem(salvarComissaoFechamentoSupabase(fechamento), `fechamento de comissão (${fechamento.competencia})`);
+  };
+
   if (!usuarioLogado) {
     return (
       <LoginView
@@ -455,6 +532,7 @@ function AppConteudo() {
         onTabChange={setCurrentTab}
         totalCorretores={corretores.length}
         totalPastasArquivo={pastasArquivo.length}
+        totalComissoesPendentes={contratos.filter(contratoTemComissaoPendente).length}
         usuarioLogado={usuarioLogado}
         onLogout={handleLogout}
         dadosEmpresa={dadosEmpresa}
@@ -482,6 +560,20 @@ function AppConteudo() {
             onUpdateContrato={handleUpdateContrato}
             onAddContrato={handleAddContrato}
             onDeleteContrato={handleDeleteContrato}
+          />
+        )}
+
+        {currentTab === 'comissoes' && (
+          <FechamentoComissoesView
+            contratos={contratos}
+            corretores={corretores}
+            movimentos={comissaoMovimentos}
+            fechamentos={comissaoFechamentos}
+            dadosEmpresa={dadosEmpresa}
+            onUpdateContrato={handleUpdateContrato}
+            onSaveMovimento={handleSaveMovimentoComissao}
+            onDeleteMovimento={handleDeleteMovimentoComissao}
+            onSaveFechamento={handleSaveFechamentoComissao}
           />
         )}
 

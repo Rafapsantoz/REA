@@ -3,6 +3,8 @@ import {
   AnexoArquivo,
   CargoFuncao,
   Cliente,
+  ComissaoFechamentoMensal,
+  ComissaoMovimento,
   ContratoLocacaoCompleto,
   Corretor,
   DadosImobiliaria,
@@ -90,6 +92,38 @@ export interface ContratoRow {
   checklist_encerramento: ContratoLocacaoCompleto['checklistEncerramento'];
   pastas_digitais?: ContratoLocacaoCompleto['pastasDigitais'];
   anexos: ContratoLocacaoCompleto['anexos'];
+  created_at?: string;
+}
+
+export interface ComissaoMovimentoRow {
+  id: string;
+  empresa_id: string;
+  competencia: string;
+  corretor_nome: string;
+  tipo: ComissaoMovimento['tipo'];
+  descricao: string;
+  valor: number;
+  data_lancamento: string;
+  contrato_numero?: string | null;
+  status: ComissaoMovimento['status'];
+  observacao?: string | null;
+  created_at?: string;
+}
+
+export interface ComissaoFechamentoRow {
+  id: string;
+  empresa_id: string;
+  competencia: string;
+  corretor_nome: string;
+  status: ComissaoFechamentoMensal['status'];
+  incluiu_em_abertura: boolean;
+  total_contratos: number;
+  total_creditos: number;
+  total_debitos: number;
+  valor_liquido: number;
+  total_contratos_qtd: number;
+  observacao?: string | null;
+  fechado_em?: string | null;
 }
 
 export interface PastaArquivoContratoRow {
@@ -270,7 +304,75 @@ function mapContratoFromRow(row: ContratoRow): ContratoLocacaoCompleto {
     checklistAbertura: row.checklist_abertura,
     checklistEncerramento: row.checklist_encerramento,
     pastasDigitais: row.pastas_digitais || [],
-    anexos: row.anexos || []
+    anexos: row.anexos || [],
+    dataCriacao: row.created_at || undefined
+  };
+}
+
+function mapMovimentoFromRow(row: ComissaoMovimentoRow): ComissaoMovimento {
+  return {
+    id: row.id,
+    competencia: row.competencia,
+    corretorNome: row.corretor_nome,
+    tipo: row.tipo,
+    descricao: row.descricao,
+    valor: Number(row.valor) || 0,
+    dataLancamento: row.data_lancamento || '',
+    contratoNumero: row.contrato_numero || undefined,
+    status: row.status || 'pendente',
+    observacao: row.observacao || undefined,
+    criadoEm: row.created_at || undefined
+  };
+}
+
+function mapMovimentoToRow(mov: ComissaoMovimento): ComissaoMovimentoRow {
+  return {
+    id: mov.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    competencia: mov.competencia,
+    corretor_nome: mov.corretorNome,
+    tipo: mov.tipo,
+    descricao: mov.descricao,
+    valor: Number(mov.valor) || 0,
+    data_lancamento: mov.dataLancamento || '',
+    contrato_numero: mov.contratoNumero || null,
+    status: mov.status || 'pendente',
+    observacao: mov.observacao || null
+  };
+}
+
+function mapFechamentoFromRow(row: ComissaoFechamentoRow): ComissaoFechamentoMensal {
+  return {
+    id: row.id,
+    competencia: row.competencia,
+    corretorNome: row.corretor_nome,
+    status: row.status || 'fechado',
+    incluiuEmAbertura: Boolean(row.incluiu_em_abertura),
+    totalContratos: Number(row.total_contratos) || 0,
+    totalCreditos: Number(row.total_creditos) || 0,
+    totalDebitos: Number(row.total_debitos) || 0,
+    valorLiquido: Number(row.valor_liquido) || 0,
+    totalContratosQtd: Number(row.total_contratos_qtd) || 0,
+    observacao: row.observacao || undefined,
+    fechadoEm: row.fechado_em || undefined
+  };
+}
+
+function mapFechamentoToRow(fech: ComissaoFechamentoMensal): ComissaoFechamentoRow {
+  return {
+    id: fech.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    competencia: fech.competencia,
+    corretor_nome: fech.corretorNome,
+    status: fech.status,
+    incluiu_em_abertura: fech.incluiuEmAbertura,
+    total_contratos: Number(fech.totalContratos) || 0,
+    total_creditos: Number(fech.totalCreditos) || 0,
+    total_debitos: Number(fech.totalDebitos) || 0,
+    valor_liquido: Number(fech.valorLiquido) || 0,
+    total_contratos_qtd: Number(fech.totalContratosQtd) || 0,
+    observacao: fech.observacao || null,
+    fechado_em: fech.fechadoEm || null
   };
 }
 
@@ -409,6 +511,8 @@ export interface EstadoHomologacaoSupabase {
   imoveis: Imovel[];
   clientes: Cliente[];
   visitas: VisitaLead[];
+  comissaoMovimentos: ComissaoMovimento[];
+  comissaoFechamentos: ComissaoFechamentoMensal[];
 }
 
 export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupabase | null> {
@@ -422,7 +526,9 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     pastasArquivoRes,
     imoveisRes,
     clientesRes,
-    visitasRes
+    visitasRes,
+    movimentosRes,
+    fechamentosRes
   ] = await Promise.all([
     supabase.from('empresa_config').select('*').eq('id', EMPRESA_ID_PADRAO).maybeSingle(),
     supabase.from('cargos').select('nome, perfil').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
@@ -431,7 +537,9 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     supabase.from('pastas_arquivo_contratos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: false }),
     supabase.from('imoveis').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('id', { ascending: false }),
     supabase.from('clientes').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
-    supabase.from('visitas').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true })
+    supabase.from('visitas').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: true }),
+    supabase.from('comissao_movimentos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('created_at', { ascending: false }),
+    supabase.from('comissao_fechamentos').select('*').eq('empresa_id', EMPRESA_ID_PADRAO).order('competencia', { ascending: false })
   ]);
 
   const errors = [
@@ -457,7 +565,9 @@ export async function carregarDadosHomologacao(): Promise<EstadoHomologacaoSupab
     pastasArquivo: (pastasArquivoRes.data || []).map((r) => mapPastaArquivoFromRow(r as PastaArquivoContratoRow)),
     imoveis: (imoveisRes.data || []).map((r) => mapImovelFromRow(r as ImovelRow)),
     clientes: (clientesRes.data || []).map((r) => mapClienteFromRow(r as ClienteRow)),
-    visitas: (visitasRes.data || []).map((r) => mapVisitaFromRow(r as VisitaRow))
+    visitas: (visitasRes.data || []).map((r) => mapVisitaFromRow(r as VisitaRow)),
+    comissaoMovimentos: (movimentosRes.data || []).map((r) => mapMovimentoFromRow(r as ComissaoMovimentoRow)),
+    comissaoFechamentos: (fechamentosRes.data || []).map((r) => mapFechamentoFromRow(r as ComissaoFechamentoRow))
   };
 }
 
@@ -563,6 +673,39 @@ export async function excluirPastaArquivoSupabase(id: string): Promise<void> {
     .delete()
     .eq('empresa_id', EMPRESA_ID_PADRAO)
     .eq('id', id);
+  if (error) throw error;
+}
+
+export async function salvarComissaoMovimentoSupabase(movimento: ComissaoMovimento): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('comissao_movimentos').upsert({
+    ...mapMovimentoToRow(movimento),
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+}
+
+export async function excluirComissaoMovimentoSupabase(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('comissao_movimentos')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function salvarComissaoFechamentoSupabase(fechamento: ComissaoFechamentoMensal): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('comissao_fechamentos')
+    .upsert(
+      {
+        ...mapFechamentoToRow(fechamento),
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'empresa_id,competencia,corretor_nome' }
+    );
   if (error) throw error;
 }
 
