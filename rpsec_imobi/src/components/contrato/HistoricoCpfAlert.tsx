@@ -77,7 +77,7 @@ export const HistoricoCpfAlert: React.FC<HistoricoCpfAlertProps> = ({
       <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
         <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
         <span>
-          Histórico encontrado: CPF possui {resultados.length} contrato(s) encerrado(s) no sistema
+          Histórico encontrado: CPF possui {resultados.length} {resultados.length === 1 ? 'contrato encerrado' : 'contratos encerrados'} no sistema
         </span>
       </div>
 

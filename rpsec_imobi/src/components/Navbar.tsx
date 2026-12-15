@@ -41,16 +41,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-2 sm:gap-3">
           {/* Identidade da Imobiliária */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 overflow-hidden">
             <div className="w-9 h-9 rounded-lg bg-[#B91C1C] flex items-center justify-center text-white font-display font-bold text-sm tracking-tight shrink-0">
               {iniciais}
             </div>
             <div className="leading-tight min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <span className="font-display font-bold text-sm sm:text-base text-[#141619] dark:text-white tracking-tight truncate">
                   {nomeEmpresa}
                 </span>
-                <span className="hidden sm:inline-block shrink-0 text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-900/60 tabular-nums">
+                <span className="hidden lg:inline-block shrink-0 text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-900/60 tabular-nums">
                   CRECI {creciEmpresa}
                 </span>
               </div>

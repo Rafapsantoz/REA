@@ -605,7 +605,7 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
     const det = c.garantidoresDetalhes?.[tipo];
     return det ? det.conferido : c.analiseGarantidor;
   });
-  if (garantiasOk) concluidos++; else pendencias.push("Informação e Conferência do(s) Garantidor(es)");
+  if (garantiasOk) concluidos++; else pendencias.push("Informação e conferência dos garantidores");
 
   // Condicional: Nota Promissória (somente quando Fiador ou Garantidor Manoel Jerônimo)
   if (precisaNotaPromissoria) {

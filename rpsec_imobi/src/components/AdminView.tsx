@@ -48,10 +48,10 @@ interface AdminViewProps {
 
 const SUGESTOES_CARGOS: CargoFuncao[] = [
   { nome: 'Auxiliar Financeiro', perfil: 'financeiro' },
-  { nome: 'Vistoriador(a) de Imóveis', perfil: 'operacional' },
-  { nome: 'Recepcionista / Atendimento', perfil: 'operacional' },
-  { nome: 'Estagiário(a) de Corretagem', perfil: 'corretor' },
-  { nome: 'Captador(a) de Imóveis', perfil: 'comercial' },
+  { nome: 'Vistoriador de Imóveis', perfil: 'operacional' },
+  { nome: 'Recepção e Atendimento', perfil: 'operacional' },
+  { nome: 'Estágio de Corretagem', perfil: 'corretor' },
+  { nome: 'Captação de Imóveis', perfil: 'comercial' },
   { nome: 'Gerente de Contratos', perfil: 'corretor' }
 ];
 
@@ -273,7 +273,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       confirmText: 'Excluir colaborador',
       onConfirmar: () => {
         onDeleteCorretor(id);
-        showToast(`${nome} removido(a) da equipe.`, 'info');
+        showToast(`${nome} saiu da equipe.`, 'info');
       }
     });
   };
@@ -506,7 +506,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {/* Filtro por perfil da função */}
             <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E2DFD7] dark:border-[#252B37]">
               <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 mr-1">
-                Área / Perfil:
+                Perfil:
               </span>
               {([
                 { id: 'todos', label: 'Todos perfis' },
@@ -916,7 +916,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
 
                 <div className="p-4 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-lg border border-[#E2DFD7] dark:border-[#252B37] space-y-1.5 sm:col-span-2">
-                  <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">Endereço & Sede operacional</span>
+                  <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">Endereço e sede operacional</span>
                   <p className="font-semibold text-[#141619] dark:text-white flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0 mt-0.5" />
                     <span>
@@ -968,7 +968,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
-                      Região / UF
+                      UF do CRECI
                     </label>
                     <input
                       type="text"
@@ -1049,7 +1049,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                 <div>
                   <label className="block text-sm font-semibold text-[#141619] dark:text-slate-200 mb-1.5">
-                    Cidade / UF
+                    Cidade e estado
                   </label>
                   <input
                     type="text"
@@ -1171,11 +1171,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onChange={(e) => setNovoCargoPerfil(e.target.value as PerfilCargo)}
                   className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-slate-200 outline-none focus:border-[#B91C1C]"
                 >
-                  <option value="corretor">Corretor (CRECI opcional + comissão + contratos)</option>
-                  <option value="comercial">Comercial (captação + leads + disponibilidade)</option>
-                  <option value="financeiro">Financeiro (atuação financeira + PIX)</option>
-                  <option value="operacional">Operacional (setor + horário)</option>
-                  <option value="geral">Geral (somente cadastro padrão)</option>
+                  <option value="corretor">Corretor — CRECI, comissão e contratos</option>
+                  <option value="comercial">Comercial — captação, leads e disponibilidade</option>
+                  <option value="financeiro">Financeiro — atuação financeira e chave PIX</option>
+                  <option value="operacional">Operacional — setor e horário</option>
+                  <option value="geral">Geral — cadastro padrão</option>
                 </select>
               </div>
 

@@ -56,7 +56,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <Calculator className="w-5 h-5 text-rose-600 dark:text-rose-400" />
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              3. Imóvel & Dados de Cálculo do Aluguel
+              Imóvel e dados de cálculo do aluguel
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Edite livremente os dados iniciais e taxas (% sempre calculadas sobre o valor do aluguel mensal base)
@@ -69,7 +69,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
       <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
         <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
           <Building2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-          Localização & Vigência
+          Localização e vigência
         </span>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -192,8 +192,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
       {/* Dados para Cálculo do Aluguel */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-            Dados do Aluguel & Composição para Cálculo
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Dados do aluguel e composição para cálculo
           </span>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Todas as taxas (%) são calculadas sobre o valor base do aluguel
@@ -405,7 +405,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 block">
-                Pagamento de Locação (Base p/ Comissão)
+                Pagamento de locação — base para comissão
               </span>
               <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
                 Calculado somente sobre o aluguel base ({resumo.taxaPrimeiraLocacaoPct > 0 ? `${resumo.taxaPrimeiraLocacaoPct}%` : '100%'})

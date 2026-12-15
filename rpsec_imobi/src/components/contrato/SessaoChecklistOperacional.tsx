@@ -49,21 +49,21 @@ const OPCOES_GARANTIA: ConfigGarantia[] = [
     id: 'caucao',
     titulo: 'Caução',
     labelQuem: 'Quem é o garantidor',
-    placeholderQuem: 'Nome do responsável pela caução / locatário',
+    placeholderQuem: 'Nome do responsável pela caução ou locatário',
     labelValor: 'Valor da caução (R$)'
   },
   {
     id: 'capitalizacao',
     titulo: 'Capitalização',
     labelQuem: 'Quem é o garantidor',
-    placeholderQuem: 'Seguradora / titular do título de capitalização',
+    placeholderQuem: 'Seguradora ou titular da capitalização',
     labelValor: 'Valor do título (R$)'
   },
   {
     id: 'seguro_fianca',
     titulo: 'Seguro Fiança',
     labelQuem: 'Quem',
-    placeholderQuem: 'Seguradora / garantidor (ex: Porto Seguro, Tokio Marine)',
+    placeholderQuem: 'Seguradora ou garantidor',
     labelValor: 'Valor do seguro fiança (R$)'
   },
   {
@@ -71,7 +71,7 @@ const OPCOES_GARANTIA: ConfigGarantia[] = [
     titulo: 'Fiador Tradicional',
     labelQuem: 'Nome completo do fiador',
     placeholderQuem: 'Nome completo do fiador tradicional',
-    labelValor: 'Valor de referência / renda (R$)',
+    labelValor: 'Valor de referência ou renda (R$)',
     exigeCamposFiador: true
   },
   {
@@ -95,7 +95,7 @@ interface ConfigUtilidade {
 const UTILIDADES_CONFIG: ConfigUtilidade[] = [
   {
     chave: 'transferenciaAgua',
-    titulo: 'ÁGUA & ESGOTO (SABESP / SAE)',
+    titulo: 'Água e esgoto — Sabesp e SAE',
     placeholderMedidor: 'Ex: 00452 m³',
     corTitulo: 'text-sky-600 dark:text-sky-400',
     corCheck: 'text-sky-600',
@@ -103,7 +103,7 @@ const UTILIDADES_CONFIG: ConfigUtilidade[] = [
   },
   {
     chave: 'transferenciaLuz',
-    titulo: 'ENERGIA ELÉTRICA (CPFL)',
+    titulo: 'Energia elétrica — CPFL',
     placeholderMedidor: 'Ex: 12450 kWh',
     corTitulo: 'text-amber-600 dark:text-amber-400',
     corCheck: 'text-amber-600',
@@ -340,7 +340,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             </div>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
-            {tiposAtivos.length} selecionada(s)
+            {tiposAtivos.length} {tiposAtivos.length === 1 ? 'selecionada' : 'selecionadas'}
           </span>
         </div>
 
@@ -383,7 +383,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                     {op.titulo}
                   </span>
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -527,10 +527,10 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           }}
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                         >
-                          <option value="solteiro">Solteiro(a)</option>
-                          <option value="casado">Casado(a)</option>
-                          <option value="divorciado">Divorciado(a)</option>
-                          <option value="viuvo">Viúvo(a)</option>
+                          <option value="solteiro">Solteiro</option>
+                          <option value="casado">Casado</option>
+                          <option value="divorciado">Divorciado</option>
+                          <option value="viuvo">Viúvo</option>
                         </select>
                       </div>
                     </div>
@@ -859,8 +859,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
                     {/* Imóvel como Garantia */}
                     <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                        Imóvel como Garantia
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                        Imóvel como garantia
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div className="sm:col-span-2">
@@ -896,8 +896,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
                     {/* Cópias dos Documentos & Comprovações de Renda do Fiador */}
                     <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                        Cópias dos Documentos & Comprovações (Fiador)
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                        Cópias dos documentos e comprovações
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-[11px]">
                         <label className="flex items-center gap-1.5 cursor-pointer p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
@@ -987,8 +987,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
               <div className="flex items-center gap-2">
                 <FileSignature className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Nota Promissória
+                  <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Nota promissória
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Utilizada quando existe Fiador ou o garantidor é a Manoel Jerônimo.
@@ -1045,7 +1045,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Quantidade / Vencimento
+                  Quantidade e vencimento
                 </label>
                 <input
                   type="text"
@@ -1059,7 +1059,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Observação (Nota Promissória)
+                Observação da nota promissória
               </label>
               <textarea
                 rows={2}
@@ -1096,7 +1096,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                   onChange={(e) => atualizarChecklist({ seguroIncendioCotado: e.target.checked })}
                   className="rounded text-orange-600 w-4 h-4"
                 />
-                <span>Cotação / Dados conferidos</span>
+                <span>Cotação e dados conferidos</span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                 <input
@@ -1126,7 +1126,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Nº da Apólice / Proposta
+                  Número da apólice ou proposta
                 </label>
                 <input
                   type="text"
@@ -1152,7 +1152,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Forma / Parcelas
+                  Forma e parcelas
                 </label>
                 <input
                   type="text"
@@ -1166,11 +1166,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Obs (Seguradora)
+                Observação da seguradora
               </label>
               <input
                 type="text"
-                placeholder="Observações da apólice / cobertura..."
+                placeholder="Observações da apólice ou cobertura..."
                 value={checklist.seguroIncendioObs}
                 onChange={(e) => atualizarChecklist({ seguroIncendioObs: e.target.value })}
                 className="w-full p-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
@@ -1190,7 +1190,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
           <Zap className="w-5 h-5 text-amber-500" />
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              {5 + offsetTopic}. Água e Luz (Sabesp & CPFL)
+              {5 + offsetTopic}. Água e luz — Sabesp e CPFL
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Controle completo de procuração, leitura, conta antiga, assinaturas, encaminhamento e status.
@@ -1330,11 +1330,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                 {/* Obs */}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                    Obs
+                    Observação
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Observações / número de protocolo..."
+                    placeholder="Observações ou número de protocolo..."
                     value={u.observacoes}
                     onChange={(e) => atualizarUtilidade(cfg.chave, { observacoes: e.target.value })}
                     className="w-full p-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 resize-none"
@@ -1373,7 +1373,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
               className="rounded text-emerald-600 w-4 h-4"
             />
             <span className={checklist.vistoriaEntradaLaudoAssinado ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}>
-              Laudo concluído / assinado
+              Laudo concluído e assinado
             </span>
           </label>
         </div>
@@ -1502,8 +1502,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                   className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
-                      {idx + 1}ª Testemunha
+                    <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {idx + 1}ª testemunha
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium">
                       CPF, E-mail e Telefone
@@ -1583,7 +1583,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <FileSignature className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Assinaturas (Locador, Locatário, Fiador e Testemunhas)
+              Assinaturas de locador, locatário, fiador e testemunhas
             </span>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {temFiador ? 'Fiador obrigatório neste contrato' : 'Fiador aplicável apenas se selecionado'}

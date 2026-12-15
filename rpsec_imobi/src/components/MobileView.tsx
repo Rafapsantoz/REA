@@ -71,7 +71,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
       <div className="w-full max-w-md mb-4 bg-emerald-950/40 border border-emerald-800/40 p-3.5 rounded-2xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2 text-emerald-300">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span><strong>Modo Corretor na Rua:</strong> Consulta instantânea por telefone & ajustes rápidos.</span>
+          <span><strong>Modo corretor na rua:</strong> Consulta instantânea por telefone e ajustes rápidos.</span>
         </div>
         <span className="text-[10px] bg-emerald-500/20 text-emerald-400 font-bold px-2 py-0.5 rounded">
           Mobile First
@@ -98,8 +98,8 @@ export const MobileView: React.FC<MobileViewProps> = ({
         {/* Topo do App Mobile */}
         <div className="bg-slate-900 border-b border-slate-800/80 px-4 py-2.5 flex items-center justify-between z-20">
           <div>
-            <span className="text-[10px] uppercase font-bold text-rose-500 tracking-wider">Manoel Jerônimo</span>
-            <h2 className="text-xs font-black text-white">Dossiê do Cliente</h2>
+            <span className="text-[11px] font-semibold text-rose-400">Manoel Jerônimo</span>
+            <h2 className="text-xs font-black text-white">Dossiê do cliente</h2>
           </div>
           <a
             href="tel:19993030194"
@@ -133,8 +133,8 @@ export const MobileView: React.FC<MobileViewProps> = ({
 
               {/* Botões Rápidos de Troca de Número (Para impressionar na reunião) */}
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1.5">
-                  Trocar Número Rápido:
+                <span className="text-xs text-slate-400 font-semibold block mb-1.5">
+                  Trocar número rápido
                 </span>
                 <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                   <button
@@ -187,7 +187,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
                   {/* Cabeçalho do Cliente */}
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold capitalize ${
                         activeCliente.tipo === 'proprietario'
                           ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                           : activeCliente.tipo === 'locatario'
@@ -232,24 +232,24 @@ export const MobileView: React.FC<MobileViewProps> = ({
                         : 'bg-emerald-950/30 border-emerald-800/60'
                     }`}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-[11px] text-slate-300">Situação do Aluguel:</span>
-                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+                        <span className="font-bold text-[11px] text-slate-300">Situação do aluguel</span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                           activeCliente.contratoAtivo.statusPagamento === 'atrasado'
                             ? 'bg-amber-500/20 text-amber-300'
                             : 'bg-emerald-500/20 text-emerald-300'
                         }`}>
-                          {activeCliente.contratoAtivo.statusPagamento === 'atrasado' ? '⚠️ Boleto Atrasado' : '✅ Pago em Dia'}
+                          {activeCliente.contratoAtivo.statusPagamento === 'atrasado' ? 'Boleto atrasado' : 'Pago em dia'}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Vence dia <strong>{activeCliente.contratoAtivo.vencimentoDia}</strong> • R$ {activeCliente.contratoAtivo.valor.toLocaleString('pt-BR')} /mês
+                        Vence dia <strong>{activeCliente.contratoAtivo.vencimentoDia}</strong> • R$ {activeCliente.contratoAtivo.valor.toLocaleString('pt-BR')} por mês
                       </p>
                     </div>
                   )}
 
                   {/* Imóveis do Cliente */}
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-2">
+                    <span className="text-xs text-slate-400 font-semibold block mb-2">
                       Imóveis ({imoveisDoCliente.length})
                     </span>
 
@@ -264,7 +264,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
                             <span className="text-xs font-black text-emerald-400 block">
                               R$ {imovel.valor.toLocaleString('pt-BR')}
                             </span>
-                            <span className="text-[9px] uppercase font-bold text-slate-400">{imovel.status}</span>
+                            <span className="text-[10px] capitalize font-semibold text-slate-400">{imovel.status}</span>
                           </div>
                         </div>
                       ))}
@@ -273,7 +273,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
 
                   {/* Histórico / Anotação */}
                   <div className="pt-2 border-t border-slate-800/80">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Última Nota:</span>
+                    <span className="text-xs text-slate-400 font-semibold block mb-1">Última nota</span>
                     <p className="text-[11px] text-slate-300 bg-slate-950/80 p-2 rounded-lg border border-slate-800">
                       {activeCliente.notas[0] || 'Nenhuma anotação recente.'}
                     </p>
@@ -306,7 +306,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
                     <span className="absolute top-2 left-2 bg-slate-950/80 text-[9px] font-bold text-white px-2 py-0.5 rounded">
                       {imovel.codigo}
                     </span>
-                    <span className="absolute top-2 right-2 bg-emerald-600 text-[9px] font-bold text-white px-2 py-0.5 rounded uppercase">
+                    <span className="absolute top-2 right-2 bg-emerald-600 text-[10px] font-bold text-white px-2 py-0.5 rounded capitalize">
                       {imovel.status}
                     </span>
                   </div>
@@ -330,7 +330,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
           ───────────────────────────────────────────────────────────── */}
           {mobileTab === 'visitas' && (
             <div className="space-y-3">
-              <span className="text-xs font-bold text-white block">Atendimentos & Visitas Agendadas</span>
+              <span className="text-xs font-bold text-white block">Atendimentos e visitas agendadas</span>
 
               {visitas.map(vis => (
                 <div key={vis.id} className="bg-slate-900 border border-slate-800 p-3 rounded-2xl space-y-2">
@@ -340,7 +340,7 @@ export const MobileView: React.FC<MobileViewProps> = ({
                       <h4 className="text-xs font-bold text-white">{vis.clienteNome}</h4>
                       <p className="text-[10px] text-slate-400">{vis.imovelTitulo}</p>
                     </div>
-                    <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded ${
+                    <span className={`text-[10px] font-bold capitalize px-2 py-0.5 rounded ${
                       vis.status === 'proposta_enviada'
                         ? 'bg-emerald-500/20 text-emerald-400'
                         : 'bg-blue-500/20 text-blue-400'

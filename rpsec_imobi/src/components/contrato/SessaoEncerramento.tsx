@@ -213,10 +213,10 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
         <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
         <div>
           <span className="font-bold text-rose-800 dark:text-rose-200 block mb-0.5">
-            Protocolo de Rescisão & Quitação de Saída (Regra de Ouro)
+            Protocolo de rescisão e quitação de saída
           </span>
           <span className="text-rose-700 dark:text-rose-300">
-            O contrato só pode ser concluído com vistoria <strong>Aprovada</strong>, baixas de consumo/seguros/promissória conferidas e entrega de chaves assinada.
+            O contrato só pode ser concluído com vistoria <strong>Aprovada</strong>, baixas de consumo, seguros e promissória conferidas e entrega de chaves assinada.
           </span>
         </div>
       </div>
@@ -226,7 +226,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <Key className="w-5 h-5 text-rose-500" />
-            1. Comunicado de Saída & Entrega de Chaves
+            1. Comunicado de saída e entrega de chaves
           </h3>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -235,7 +235,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
             }`}
           >
-            {enc.comunicacaoFeita && enc.reciboEntregaChavesAssinado ? 'Comunicado & Chaves OK' : 'Pendente'}
+            {enc.comunicacaoFeita && enc.reciboEntregaChavesAssinado ? 'Comunicado e chaves OK' : 'Pendente'}
           </span>
         </div>
 
@@ -296,7 +296,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <Camera className="w-5 h-5 text-indigo-500" />
-            2. Vistoria do Imóvel & Reparos
+            2. Vistoria do imóvel e reparos
           </h3>
           <span
             className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
@@ -430,7 +430,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 <Wrench className="w-4 h-4" />
                 Checklist de Orçamentos (1 a 3) — Necessidade de Reparo
               </span>
-              <span className="text-[11px] text-slate-500">Marque o orçamento concluído / aprovado</span>
+              <span className="text-[11px] text-slate-500">Marque o orçamento aprovado</span>
             </div>
 
             <div className="space-y-2">
@@ -454,7 +454,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                   </label>
                   <input
                     type="text"
-                    placeholder="Fornecedor / Prestador"
+                    placeholder="Fornecedor ou prestador"
                     value={orc.fornecedor}
                     onChange={(e) => atualizarOrcamentoItem(orc.id, { fornecedor: e.target.value })}
                     className="sm:col-span-3 p-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
@@ -546,14 +546,14 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 >
                   <option value="pendente">Pendente</option>
                   <option value="solicitado">Solicitado</option>
-                  <option value="finalizado">Finalizado / Baixado</option>
+                  <option value="finalizado">Finalizado</option>
                   <option value="nao_aplicavel">Não aplicável</option>
                 </select>
               </div>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Água)
+                Observação da água
               </label>
               <textarea
                 rows={2}
@@ -596,14 +596,14 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 >
                   <option value="pendente">Pendente</option>
                   <option value="solicitado">Solicitado</option>
-                  <option value="finalizado">Finalizado / Baixado</option>
+                  <option value="finalizado">Finalizado</option>
                   <option value="nao_aplicavel">Não aplicável</option>
                 </select>
               </div>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Energia)
+                Observação da energia
               </label>
               <textarea
                 rows={2}
@@ -684,7 +684,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
             >
               <option value="pendente">Pendente</option>
               <option value="em_andamento">Em andamento</option>
-              <option value="sem_ocorrencia">Sem ocorrência / Baixado</option>
+              <option value="sem_ocorrencia">Sem ocorrência</option>
               <option value="finalizado">Finalizado</option>
             </select>
           </div>
@@ -698,7 +698,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 onChange={(e) => atualizarEncerramento({ boletimOcorrenciaObsOk: e.target.checked })}
                 className="rounded text-emerald-600 w-4 h-4"
               />
-              <span>Obs (Observação)</span>
+              <span>Observação</span>
             </label>
             <input
               type="text"
@@ -722,7 +722,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
           {/* Seguradora */}
           <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
             <span className="font-bold text-blue-700 dark:text-blue-400 block">
-              Seguradora (Garantidor)
+              Seguradora do garantidor
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <CampoDataCalendario
@@ -747,14 +747,14 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 >
                   <option value="pendente">Pendente</option>
                   <option value="em_andamento">Em andamento</option>
-                  <option value="baixado">Baixado / Cancelado</option>
+                  <option value="baixado">Baixado</option>
                   <option value="nao_aplicavel">Não aplicável</option>
                 </select>
               </div>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Seguradora)
+                Observação da seguradora
               </label>
               <textarea
                 rows={2}
@@ -794,14 +794,14 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                 >
                   <option value="pendente">Pendente</option>
                   <option value="em_andamento">Em andamento</option>
-                  <option value="baixado">Baixado / Cancelado</option>
+                  <option value="baixado">Baixado</option>
                   <option value="nao_aplicavel">Não aplicável</option>
                 </select>
               </div>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Seguro Incêndio)
+                Observação do seguro incêndio
               </label>
               <textarea
                 rows={2}
@@ -874,7 +874,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Promissória)
+                Observação da promissória
               </label>
               <input
                 type="text"
@@ -893,7 +893,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-emerald-500" />
-            7. Em Caso de Caução / Capitalização & Baixa no Sistema
+            7. Caução, capitalização e baixa no sistema
           </h3>
           {temCaucaoOuCapitalizacao && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -905,7 +905,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
         <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950">
-              <span className="text-slate-500 block text-[10px]">Caução / Capitalização Inicial (R$):</span>
+              <span className="text-slate-500 block text-[10px]">Caução ou capitalização inicial (R$):</span>
               <input
                 type="number"
                 min={0}
@@ -965,12 +965,12 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
               >
                 <option value="pendente">Pendente</option>
                 <option value="pago">Pago</option>
-                <option value="nao_aplicavel">Não aplicável (sem caução)</option>
+                <option value="nao_aplicavel">Não aplicável</option>
               </select>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
-                Observação (Reembolso)
+                Observação do reembolso
               </label>
               <input
                 type="text"
@@ -1000,7 +1000,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
       <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
         <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
           <MessageSquare className="w-5 h-5 text-amber-500" />
-          8. Observação de Saída (Consideração Geral)
+          Observação de saída
         </h3>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
           Registro geral sobre o encerramento e histórico do locatário. Será exibido automaticamente ao digitar o mesmo CPF na abertura de um futuro contrato.
@@ -1043,7 +1043,7 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
               ))}
               {progressoEncerramento.pendencias.length > 4 && (
                 <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 self-center">
-                  +{progressoEncerramento.pendencias.length - 4} pendente(s)
+                  +{progressoEncerramento.pendencias.length - 4} {progressoEncerramento.pendencias.length - 4 === 1 ? 'pendente' : 'pendentes'}
                 </span>
               )}
             </div>

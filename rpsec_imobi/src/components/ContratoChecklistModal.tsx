@@ -81,7 +81,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
 
   // Adicionar novo morador
   const [novoMoradorNome, setNovoMoradorNome] = useState('');
-  const [novoMoradorVinculo, setNovoMoradorVinculo] = useState('Filho(a)');
+  const [novoMoradorVinculo, setNovoMoradorVinculo] = useState('Filho');
   const [novoMoradorCpf, setNovoMoradorCpf] = useState('');
   const [novoMoradorRg, setNovoMoradorRg] = useState('');
   const [novoMoradorTelefone, setNovoMoradorTelefone] = useState('');
@@ -561,9 +561,10 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                             onChange={(e) => setNovoMoradorVinculo(e.target.value)}
                             className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
                           >
-                            <option value="Filho(a)">Filho(a)</option>
+                            <option value="Filho">Filho</option>
+                            <option value="Filha">Filha</option>
                             <option value="Cônjuge">Cônjuge</option>
-                            <option value="Mãe/Pai">Mãe / Pai</option>
+                            <option value="Mãe ou pai">Mãe ou pai</option>
                             <option value="Parente">Outro Parente</option>
                             <option value="Outro">Outro</option>
                           </select>
@@ -571,7 +572,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                             <input
                               type="tel"
                               maxLength={15}
-                              placeholder="Contato / Telefone"
+                              placeholder="Telefone de contato"
                               value={novoMoradorTelefone}
                               onChange={(e) => setNovoMoradorTelefone(maskTelefone(e.target.value))}
                               className={`w-full text-xs p-2 rounded bg-white dark:bg-slate-900 border tabular-nums ${
@@ -714,9 +715,9 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                     <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                             <Shield className="w-4 h-4 text-rose-500" />
-                            Pagamento de Comissão (somente sobre a base + % 1ª locação)
+                            Pagamento de comissão
                           </span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 tabular-nums">
                             Base de cálculo: R$ {baseInfo.baseComissao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -801,7 +802,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
 
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                          Observação (Pagamento de Comissão)
+                          Observação do pagamento
                         </label>
                         <textarea
                           rows={2}

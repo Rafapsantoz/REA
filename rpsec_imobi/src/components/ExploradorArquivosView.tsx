@@ -267,7 +267,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Árvore lateral esquerda */}
             <div className="md:col-span-4 bg-slate-50 dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-3 space-y-1 max-h-[480px] overflow-y-auto">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#525866] dark:text-slate-400 px-2 pb-1">
+              <div className="text-xs font-semibold text-[#525866] dark:text-slate-400 px-2 pb-1">
                 Diretórios
               </div>
 
@@ -404,7 +404,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs text-[#525866] dark:text-slate-400 font-semibold">
                     <span>
-                      {arquivosMatch.length} arquivo(s) e {pastasMatch.length} pasta(s) encontrados
+                      {arquivosMatch.length} {arquivosMatch.length === 1 ? 'arquivo' : 'arquivos'} e {pastasMatch.length} {pastasMatch.length === 1 ? 'pasta' : 'pastas'}
                     </span>
                     <button
                       type="button"
@@ -418,8 +418,8 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                   {/* Arquivos encontrados */}
                   {arquivosMatch.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                        Documentos encontrados ({arquivosMatch.length})
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                        Documentos encontrados · {arquivosMatch.length}
                       </span>
                       {arquivosMatch.map(({ pasta, anexo, pastaAlvoId, caminhoTexto }) => {
                         const ehImagem = Boolean(anexo.tipoMime?.startsWith('image/'));
@@ -499,8 +499,8 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                   {/* Pastas / Contratos encontrados */}
                   {pastasMatch.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                        Pastas encontradas ({pastasMatch.length})
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                        Pastas encontradas · {pastasMatch.length}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {pastasMatch.map((item) => {
@@ -719,8 +719,8 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
                                 </div>
 
                                 <div className="flex items-center justify-between text-[10px] text-[#525866] dark:text-slate-400 pt-1.5 border-t border-black/5 dark:border-white/5 tabular-nums">
-                                  <span>{subpastasCount} subpasta(s)</span>
-                                  <span>{arquivosCount} arquivo(s)</span>
+                                  <span>{subpastasCount} {subpastasCount === 1 ? 'subpasta' : 'subpastas'}</span>
+                                  <span>{arquivosCount} {arquivosCount === 1 ? 'arquivo' : 'arquivos'}</span>
                                 </div>
                               </div>
                             );
@@ -730,7 +730,7 @@ export const ExploradorArquivosView: React.FC<ExploradorArquivosViewProps> = ({
 
                       {totalContratosSemPasta > 0 && (
                         <p className="text-[11px] text-[#525866] dark:text-slate-400">
-                          {totalContratosSemPasta} contrato(s) aguardando o primeiro salvamento no checklist para gerar a pasta em <strong>Arquivo</strong>.
+                          {totalContratosSemPasta} {totalContratosSemPasta === 1 ? 'contrato aguardando' : 'contratos aguardando'} o primeiro salvamento no checklist para gerar a pasta em <strong>Arquivo</strong>.
                         </p>
                       )}
                     </div>

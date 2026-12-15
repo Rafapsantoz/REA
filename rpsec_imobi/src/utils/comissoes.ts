@@ -50,14 +50,14 @@ export function calcularComissaoCorretor(
   if (nomeNorm.includes('nino')) {
     return {
       valor: Number((baseApos5 * 0.4).toFixed(2)),
-      regraLabel: '40% após desc. 5% (s/ base)'
+      regraLabel: '40% após desc. 5% sobre a base'
     };
   }
 
   if (nomeNorm.includes('cristina')) {
     return {
       valor: Number((baseApos5 * 0.5).toFixed(2)),
-      regraLabel: '50% após desc. 5% (s/ base)'
+      regraLabel: '50% após desc. 5% sobre a base'
     };
   }
 
@@ -65,7 +65,7 @@ export function calcularComissaoCorretor(
   if (encontrado && !encontrado.comissaoADefinir && typeof encontrado.comissaoPadrao === 'number') {
     return {
       valor: Number(((baseApos5 * encontrado.comissaoPadrao) / 100).toFixed(2)),
-      regraLabel: `${encontrado.comissaoPadrao}% após desc. 5% (s/ base)`
+      regraLabel: `${encontrado.comissaoPadrao}% após desc. 5% sobre a base`
     };
   }
 
@@ -238,7 +238,7 @@ export function formatarCompetenciaLabel(competencia: string): string {
   const [, ano, mesStr] = match;
   const mesIdx = Number(mesStr) - 1;
   const nomeMes = NOMES_MESES_PT[mesIdx] || mesStr;
-  return `${nomeMes} / ${ano}`;
+  return `${nomeMes} de ${ano}`;
 }
 
 export function extrairCompetenciaContrato(contrato: ContratoLocacaoCompleto): string {

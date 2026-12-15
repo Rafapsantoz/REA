@@ -443,7 +443,12 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
       });
     }
 
-    showToast(`${parsed.camposPreenchidos} campo(s) preenchido(s) automaticamente.`, 'success');
+    showToast(
+      parsed.camposPreenchidos === 1
+        ? '1 campo preenchido automaticamente.'
+        : `${parsed.camposPreenchidos} campos preenchidos automaticamente.`,
+      'success'
+    );
     setPainelWpp(null);
   };
 
@@ -543,7 +548,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
             <input
               type="text"
-              placeholder="Sala / Galpão"
+              placeholder="Sala ou galpão"
               value={emp.complemento || ''}
               onChange={(e) => atualizarEmpresa(parte, { complemento: e.target.value })}
               className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
@@ -626,7 +631,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Sócios / Representantes Legais ({socios.length})
+              Sócios e representantes legais ({socios.length})
             </span>
             <button
               type="button"
@@ -646,8 +651,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             socios.map((s, idx) => (
               <div key={s.id} className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase">
-                    {idx + 1}º Sócio / Representante
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {idx + 1}º sócio ou representante
                   </span>
                   <button
                     type="button"
@@ -693,7 +698,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <input
                     type="tel"
                     maxLength={15}
-                    placeholder="Telefone / WhatsApp"
+                    placeholder="Telefone"
                     value={s.telefone}
                     onChange={(e) => atualizarSocio(parte, s.id, { telefone: maskTelefone(e.target.value) })}
                     className={`text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border tabular-nums ${VALIDACAO_INPUT_CLASS(checarTelefone(s.telefone))}`}
@@ -834,7 +839,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <Users className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                1. Interessado / Locatário, Documentos, Renda & Análise de Crédito
+                1. Interessado, documentos, renda e análise de crédito
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 1º na ordem de solicitação WhatsApp • Pessoa Física ou Jurídica + cônjuge + co-locatários
@@ -879,7 +884,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         {/* Seletor Pessoa Física / Jurídica */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-400">
               1º Locatário (Titular Principal)
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -955,10 +960,10 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     }
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="solteiro">Solteiro(a)</option>
-                    <option value="casado">Casado(a)</option>
-                    <option value="divorciado">Divorciado(a)</option>
-                    <option value="viuvo">Viúvo(a)</option>
+                    <option value="solteiro">Solteiro</option>
+                    <option value="casado">Casado</option>
+                    <option value="divorciado">Divorciado</option>
+                    <option value="viuvo">Viúvo</option>
                   </select>
                 </div>
               </div>
@@ -1267,8 +1272,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-              Documentação, Renda & Análise de Crédito do Interessado
+            <span className="text-xs font-semibold text-slate-900 dark:text-white">
+              Documentação, renda e análise de crédito do interessado
             </span>
           </div>
 
@@ -1433,7 +1438,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             <Building className="w-5 h-5 text-rose-600 dark:text-rose-400" />
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                2. Proprietário (Locador), Cônjuge, Documentos & Recebimento
+                2. Proprietário, cônjuge, documentos e recebimento
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 2º na ordem de solicitação WhatsApp • PF ou PJ (c/ sócio) + documentos + forma de recebimento
@@ -1569,10 +1574,10 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     onChange={(e) => atualizarLocador({ estadoCivil: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Solteiro(a)">Solteiro(a)</option>
-                    <option value="Casado(a)">Casado(a)</option>
-                    <option value="Divorciado(a)">Divorciado(a)</option>
-                    <option value="Viúvo(a)">Viúvo(a)</option>
+                    <option value="Solteiro(a)">Solteiro</option>
+                    <option value="Casado(a)">Casado</option>
+                    <option value="Divorciado(a)">Divorciado</option>
+                    <option value="Viúvo(a)">Viúvo</option>
                   </select>
                 </div>
               </div>
@@ -1603,7 +1608,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 </div>
                 <div>
                   <label className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                    <span>Telefone / WhatsApp</span>
+                    <span>Telefone</span>
                     <BadgeChecagem tipo="telefone" valor={contrato.locador.telefone} />
                   </label>
                   <input
@@ -1692,8 +1697,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Heart className="w-4 h-4 text-rose-600 dark:text-rose-400 fill-rose-600 dark:fill-rose-400" />
-                      <span className="text-xs font-bold text-rose-800 dark:text-rose-300 uppercase tracking-wide">
-                        Dados do Cônjuge do Proprietário
+                      <span className="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                        Dados do cônjuge do proprietário
                       </span>
                     </div>
                     <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -1823,9 +1828,9 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
 
         {/* Cópias de Documentos do Proprietário + Forma de Recebimento dos Aluguéis */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-          <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
             <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            Cópias de Documentos & Forma de Recebimento do Proprietário
+            Cópias de documentos e forma de recebimento do proprietário
           </span>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1866,7 +1871,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 onChange={(e) => atualizarChecklist({ docLocadorEscritura: e.target.checked })}
                 className="rounded text-rose-600 w-4 h-4"
               />
-              <span className="font-semibold text-slate-800 dark:text-slate-200">Certidão / Escritura</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Certidão ou escritura</span>
             </label>
           </div>
 
@@ -1902,7 +1907,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                    Chave PIX / Dados para repasse
+                    Chave PIX
                   </label>
                   <input
                     type="text"
@@ -1914,11 +1919,11 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                    Nome do beneficiário (opcional)
+                    Nome do beneficiário
                   </label>
                   <input
                     type="text"
-                    placeholder="Nome de quem receberá (opcional)"
+                    placeholder="Nome de quem receberá"
                     value={contrato.locador.beneficiario || ''}
                     onChange={(e) => atualizarLocador({ beneficiario: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
@@ -1980,7 +1985,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 />
                 <input
                   type="text"
-                  placeholder="Nome do beneficiário (opcional)"
+                  placeholder="Nome do beneficiário"
                   value={
                     contrato.locador.dadosBancariosTed?.beneficiario ??
                     contrato.locador.dadosBancariosTed?.titular ??

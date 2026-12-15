@@ -470,7 +470,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
                       <div className="sm:col-span-2 flex flex-wrap items-center gap-1.5 pt-0.5">
                         <span className="flex items-center gap-1.5 font-semibold text-[#141619] dark:text-slate-200 mr-0.5">
                           <Shield className="w-3.5 h-3.5 text-[#B91C1C] dark:text-red-400 shrink-0" />
-                          <span>Corretores & Comissão:</span>
+                          <span>Corretores e comissão:</span>
                         </span>
                         {isCompostoNinoCristina && (
                           <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-900/60">
@@ -567,7 +567,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
                       R$ {contrato.valores.aluguel.toLocaleString('pt-BR')}
                     </span>
                     <span className="text-xs text-[#525866] dark:text-slate-400 block">
-                      Venc. dia {contrato.valores.vencimentoDia} / Repasse dia {contrato.valores.repasseDia}
+                      Venc. dia {contrato.valores.vencimentoDia} · Repasse dia {contrato.valores.repasseDia}
                     </span>
                   </div>
 

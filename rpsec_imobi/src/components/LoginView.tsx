@@ -22,43 +22,43 @@ const ALIAS_USUARIOS: Record<string, { email: string; nomeFallback: string; carg
   manuel: {
     email: 'manuel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
-    cargoFallback: 'Diretor & Responsável Técnico',
+    cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   'manuel@teste.com.br': {
     email: 'manuel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
-    cargoFallback: 'Diretor & Responsável Técnico',
+    cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   'manoel@teste.com.br': {
     email: 'manuel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
-    cargoFallback: 'Diretor & Responsável Técnico',
+    cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   'manoel.jeronimo@imobiliariajeronimo.com.br': {
     email: 'manuel@teste.com.br',
     nomeFallback: 'Manoel Jerônimo',
-    cargoFallback: 'Diretor & Responsável Técnico',
+    cargoFallback: 'Diretor e responsável técnico',
     avatarFallback: 'M'
   },
   rafael: {
     email: 'rafael@rpsecti.com.br',
     nomeFallback: 'Rafael Seles',
-    cargoFallback: 'Fundador & CTO RPsecti',
+    cargoFallback: 'Fundador e CTO RPsecti',
     avatarFallback: 'R'
   },
   admin: {
     email: 'rafael@rpsecti.com.br',
     nomeFallback: 'Rafael Seles',
-    cargoFallback: 'Fundador & CTO RPsecti',
+    cargoFallback: 'Fundador e CTO RPsecti',
     avatarFallback: 'R'
   },
   'rafael@rpsecti.com.br': {
     email: 'rafael@rpsecti.com.br',
     nomeFallback: 'Rafael Seles',
-    cargoFallback: 'Fundador & CTO RPsecti',
+    cargoFallback: 'Fundador e CTO RPsecti',
     avatarFallback: 'R'
   }
 };

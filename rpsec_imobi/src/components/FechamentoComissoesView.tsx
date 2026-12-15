@@ -10,6 +10,7 @@ import {
   Download,
   FileSpreadsheet,
   Lock,
+  Minus,
   Plus,
   Printer,
   Trash2,
@@ -304,8 +305,8 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
     [serieUltimos6Meses]
   );
 
-  // Registro de fechamento salvo para a competência + corretor selecionado (ou consolidado se 'todos' -> verifica por corretor selecionado)
-  const alvoRegistroFechamento = corretorFiltro === 'todos' ? 'Consolidado (Nino & Cris)' : corretorFiltro;
+  // Registro de fechamento salvo para a competência + corretor selecionado
+  const alvoRegistroFechamento = corretorFiltro === 'todos' ? 'Consolidado' : corretorFiltro;
   const fechamentoAtual = useMemo(
     () =>
       fechamentos.find(
@@ -500,8 +501,8 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
         <tr>
           <td>${mov.dataLancamento || '-'}</td>
           <td>${mov.corretorNome}</td>
-          <td>${mov.tipo === 'credito' ? 'Crédito (+)' : 'Débito (-)'}</td>
-          <td>${mov.descricao}${mov.contratoNumero ? ` (Contrato Nº ${mov.contratoNumero})` : ''}</td>
+          <td>${mov.tipo === 'credito' ? 'Crédito' : 'Débito'}</td>
+          <td>${mov.descricao}${mov.contratoNumero ? ` · Contrato nº ${mov.contratoNumero}` : ''}</td>
           <td style="text-align:right;font-weight:700;color:${mov.tipo === 'credito' ? '#047857' : '#B91C1C'}">
             ${mov.tipo === 'credito' ? '+' : '-'} ${formatBRL(mov.valor)}
           </td>
@@ -513,14 +514,14 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Fechamento de Comissão — ${alvoRegistroFechamento} (${formatarCompetenciaLabel(competencia)})</title>
+  <title>Fechamento de comissão — ${alvoRegistroFechamento} — ${formatarCompetenciaLabel(competencia)}</title>
   <style>
     body { font-family: Arial, sans-serif; color: #111827; padding: 28px; font-size: 12px; }
     h1 { margin: 0; font-size: 18px; color: #991B1B; }
     .sub { color: #4B5563; margin-top: 4px; font-size: 12px; }
     .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; }
     .card { border: 1px solid #D1D5DB; border-radius: 8px; padding: 10px; background: #F9FAFB; }
-    .card small { display: block; color: #6B7280; font-size: 10px; text-transform: uppercase; }
+    .card small { display: block; color: #6B7280; font-size: 11px; font-weight: 600; }
     .card strong { font-size: 15px; display: block; margin-top: 4px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; }
     th, td { border: 1px solid #E5E7EB; padding: 7px 8px; text-align: left; }
@@ -533,44 +534,44 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
 <body>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;">
     <div>
-      <h1>${dadosEmpresa.nomeFantasia} — Fechamento Mensal de Comissões</h1>
-      <div class="sub">CRECI ${dadosEmpresa.creci} • Competência: <strong>${formatarCompetenciaLabel(competencia)}</strong> • Corretor: <strong>${alvoRegistroFechamento}</strong></div>
+      <h1>${dadosEmpresa.nomeFantasia} — Fechamento mensal de comissões</h1>
+      <div class="sub">CRECI ${dadosEmpresa.creci} · Competência: <strong>${formatarCompetenciaLabel(competencia)}</strong> · Escopo: <strong>${alvoRegistroFechamento}</strong></div>
     </div>
-    <button onclick="window.print()" style="padding:8px 14px;background:#B91C1C;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Imprimir / Salvar PDF</button>
+    <button onclick="window.print()" style="padding:8px 14px;background:#B91C1C;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">Imprimir</button>
   </div>
 
   <div class="cards">
-    <div class="card"><small>Comissões (Contratos)</small><strong>${formatBRL(consolidado.totalContratosGerado)}</strong></div>
-    <div class="card"><small>Créditos (+)</small><strong style="color:#047857">${formatBRL(consolidado.totalCreditos)}</strong></div>
-    <div class="card"><small>Débitos (-)</small><strong style="color:#B91C1C">${formatBRL(consolidado.totalDebitos)}</strong></div>
-    <div class="card"><small>Líquido do Fechamento</small><strong>${formatBRL(consolidado.saldoLiquido)}</strong></div>
+    <div class="card"><small>Comissões de contratos</small><strong>${formatBRL(consolidado.totalContratosGerado)}</strong></div>
+    <div class="card"><small>Créditos</small><strong style="color:#047857">+${formatBRL(consolidado.totalCreditos)}</strong></div>
+    <div class="card"><small>Débitos</small><strong style="color:#B91C1C">-${formatBRL(consolidado.totalDebitos)}</strong></div>
+    <div class="card"><small>Líquido do fechamento</small><strong>${formatBRL(consolidado.saldoLiquido)}</strong></div>
   </div>
 
-  <h3>1. Comissões Geradas por Contratos</h3>
+  <h3>Comissões geradas por contratos</h3>
   <table>
     <thead>
-      <tr><th>Contrato</th><th>Corretor</th><th>Imóvel / Locatário</th><th style="text-align:right">Base</th><th>Regra</th><th style="text-align:right">Comissão</th><th>Situação</th></tr>
+      <tr><th>Contrato</th><th>Corretor</th><th>Imóvel e locatário</th><th style="text-align:right">Base</th><th>Regra</th><th style="text-align:right">Comissão</th><th>Situação</th></tr>
     </thead>
     <tbody>${linhasContratosHtml || '<tr><td colspan="7" style="text-align:center;color:#6B7280">Nenhum contrato nesta competência</td></tr>'}</tbody>
   </table>
 
-  <h3>2. Créditos e Débitos Lançados</h3>
+  <h3>Créditos e débitos lançados</h3>
   <table>
     <thead>
       <tr><th>Data</th><th>Corretor</th><th>Tipo</th><th>Descrição</th><th style="text-align:right">Valor</th></tr>
     </thead>
-    <tbody>${linhasMovHtml || '<tr><td colspan="5" style="text-align:center;color:#6B7280">Nenhum crédito ou débito avulso lançado neste mês</td></tr>'}</tbody>
+    <tbody>${linhasMovHtml || '<tr><td colspan="5" style="text-align:center;color:#6B7280">Nenhum ajuste avulso lançado neste mês</td></tr>'}</tbody>
   </table>
 
   <div style="padding:12px;border:1px solid #D1D5DB;border-radius:8px;background:#FEF2F2;">
-    <strong>Total Líquido a Repassar: ${formatBRL(consolidado.saldoLiquido)}</strong>
+    <strong>Total líquido a repassar: ${formatBRL(consolidado.saldoLiquido)}</strong>
     &nbsp;|&nbsp; Já pago em contratos: ${formatBRL(consolidado.totalContratosPago)}
     &nbsp;|&nbsp; Saldo restante a pagar: <strong>${formatBRL(consolidado.saldoRestanteAPagar)}</strong>
   </div>
 
   <div class="assinatura">
-    <div class="linha">${dadosEmpresa.nomeFantasia} (Responsável)</div>
-    <div class="linha">${alvoRegistroFechamento} (Recebedor)</div>
+    <div class="linha">${dadosEmpresa.nomeFantasia} · Responsável</div>
+    <div class="linha">${alvoRegistroFechamento} · Recebedor</div>
   </div>
 </body>
 </html>`);
@@ -621,16 +622,25 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
           <button
             type="button"
             onClick={() => abrirNovoMovimento('credito')}
-            className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Crédito / Débito</span>
+            <span>Crédito</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => abrirNovoMovimento('debito')}
+            className="px-3 py-2 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Minus className="w-4 h-4" />
+            <span>Débito</span>
           </button>
         </div>
       </div>
 
       {/* Barra de Filtro de Corretores + Checkbox Contratos em Abertura + Legenda */}
-      <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -641,7 +651,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
                 : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-300 hover:text-[#141619] dark:hover:text-white border border-[#E2DFD7] dark:border-[#252B37]'
             }`}
           >
-            Consolidado (Todos)
+            Todos
           </button>
 
           <button
@@ -709,11 +719,11 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             </span>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              Pendente (abertura)
+              Em abertura
             </span>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300">
               <span className="w-2 h-2 rounded-full bg-red-600" />
-              Fechado (a pagar)
+              Fechado a pagar
             </span>
           </div>
         </div>
@@ -722,20 +732,22 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
       {/* PEQUENO DASHBOARD: 4 KPIs + MINI COMPARATIVO */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#525866] dark:text-slate-400">
-            Comissões Geradas ({formatarCompetenciaLabel(competencia)})
+          <span className="text-xs font-semibold text-[#525866] dark:text-slate-400">
+            Comissões geradas
           </span>
           <p className="font-display text-2xl font-bold text-[#141619] dark:text-white tabular-nums">
             {formatBRL(consolidado.totalContratosGerado)}
           </p>
           <span className="text-xs text-[#525866] dark:text-slate-400 block tabular-nums">
-            {consolidado.itensContratos.length} vínculo(s) • Pago: {formatBRL(consolidado.totalContratosPago)}
+            {consolidado.itensContratos.length}{' '}
+            {consolidado.itensContratos.length === 1 ? 'vínculo' : 'vínculos'} · Pago:{' '}
+            {formatBRL(consolidado.totalContratosPago)}
           </span>
         </div>
 
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#525866] dark:text-slate-400">
-            Créditos & Débitos Avulsos
+          <span className="text-xs font-semibold text-[#525866] dark:text-slate-400">
+            Créditos e débitos avulsos
           </span>
           <div className="flex items-baseline gap-2.5">
             <span className="font-display text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -746,13 +758,14 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             </span>
           </div>
           <span className="text-xs text-[#525866] dark:text-slate-400 block">
-            {consolidado.movimentos.length} lançamento(s) manuais no mês
+            {consolidado.movimentos.length}{' '}
+            {consolidado.movimentos.length === 1 ? 'lançamento no mês' : 'lançamentos no mês'}
           </span>
         </div>
 
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#525866] dark:text-slate-400">
-            Líquido do Fechamento
+          <span className="text-xs font-semibold text-[#525866] dark:text-slate-400">
+            Líquido do fechamento
           </span>
           <p className="font-display text-2xl font-bold text-[#141619] dark:text-white tabular-nums">
             {formatBRL(consolidado.saldoLiquido)}
@@ -764,8 +777,8 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
 
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#525866] dark:text-slate-400">
-              Situação do Mês
+            <span className="text-xs font-semibold text-[#525866] dark:text-slate-400">
+              Situação do mês
             </span>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -785,7 +798,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
               className="w-full py-2 px-3 rounded-lg bg-[#EFECE6] hover:bg-[#E2DFD7] dark:bg-[#1C212B] dark:hover:bg-[#252B37] text-[#141619] dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Unlock className="w-3.5 h-3.5" />
-              <span>Reabrir fechamento</span>
+              <span>Reabrir mês</span>
             </button>
           ) : (
             <button
@@ -794,7 +807,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
               className="w-full py-2 px-3 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Fechar mês / Registrar</span>
+              <span>Fechar mês</span>
             </button>
           )}
         </div>
@@ -804,9 +817,9 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#141619] dark:text-white flex items-center gap-1.5">
+            <h2 className="text-xs font-bold text-[#141619] dark:text-white flex items-center gap-1.5">
               <Users className="w-4 h-4 text-[#B91C1C]" />
-              Comparativo Nino × Cristina ({formatarCompetenciaLabel(competencia)})
+              Comparativo Nino e Cristina
             </h2>
             <span className="text-[11px] text-[#525866] dark:text-slate-400">
               Clique para filtrar
@@ -853,9 +866,9 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
         {/* Mini gráfico últimos 6 meses */}
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#141619] dark:text-white flex items-center gap-1.5">
+            <h2 className="text-xs font-bold text-[#141619] dark:text-white flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-[#B91C1C]" />
-              Evolução Mensal (Últimos 6 Meses)
+              Evolução nos últimos 6 meses
             </h2>
             <span className="text-[11px] text-[#525866] dark:text-slate-400">
               Líquido total
@@ -914,7 +927,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             }`}
           >
             <Wallet className="w-3.5 h-3.5 text-[#B91C1C]" />
-            <span>Extrato & Lançamentos</span>
+            <span>Extrato e lançamentos</span>
           </button>
           <button
             type="button"
@@ -926,7 +939,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Relatório Histórico Mensal</span>
+            <span>Relatório histórico mensal</span>
           </button>
         </div>
 
@@ -937,7 +950,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-xs font-bold text-[#141619] dark:text-slate-200 hover:bg-[#EFECE6] dark:hover:bg-[#1C212B] flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5 text-[#B91C1C]" />
-            <span>Imprimir Recibo / PDF</span>
+            <span>Imprimir recibo</span>
           </button>
           <button
             type="button"
@@ -1033,7 +1046,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
 
             <div>
               <label className="font-semibold text-[#525866] dark:text-slate-400 block mb-1">
-                Valor (R$) *
+                Valor em reais *
               </label>
               <input
                 type="number"
@@ -1081,7 +1094,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
             <div>
               <label className="font-semibold text-[#525866] dark:text-slate-400 block mb-1">
-                Contrato vinculado (opcional)
+                Contrato vinculado
               </label>
               <input
                 type="text"
@@ -1106,7 +1119,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
             </div>
             <div>
               <label className="font-semibold text-[#525866] dark:text-slate-400 block mb-1">
-                Observação (opcional)
+                Observação
               </label>
               <input
                 type="text"
@@ -1132,10 +1145,10 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
           <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#E2DFD7] dark:border-[#252B37] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#141619] dark:text-white">
-                1. Comissões dos Contratos ({consolidado.itensContratos.length})
+                Comissões dos contratos · {consolidado.itensContratos.length}
               </h3>
               <span className="text-xs font-bold tabular-nums text-[#141619] dark:text-slate-200">
-                Subtotal Contratos: {formatBRL(consolidado.totalContratosGerado)}
+                Subtotal: {formatBRL(consolidado.totalContratosGerado)}
               </span>
             </div>
 
@@ -1208,7 +1221,7 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
           <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#E2DFD7] dark:border-[#252B37] flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#141619] dark:text-white">
-                2. Créditos & Débitos Lançados ({consolidado.movimentos.length})
+                Créditos e débitos lançados · {consolidado.movimentos.length}
               </h3>
               <div className="flex items-center gap-2">
                 <button
@@ -1306,14 +1319,14 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
           <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1 flex-1">
               <div className="text-xs text-[#525866] dark:text-slate-400">
-                Conferência ({alvoRegistroFechamento} • {formatarCompetenciaLabel(competencia)}):
+                Conferência de {alvoRegistroFechamento} em {formatarCompetenciaLabel(competencia)}:
                 {' '}Contratos <strong className="text-[#141619] dark:text-white">{formatBRL(consolidado.totalContratosGerado)}</strong>
                 {' '}+ Créditos <strong className="text-emerald-700 dark:text-emerald-400">{formatBRL(consolidado.totalCreditos)}</strong>
                 {' '}- Débitos <strong className="text-[#B91C1C] dark:text-red-400">{formatBRL(consolidado.totalDebitos)}</strong>
               </div>
               <input
                 type="text"
-                placeholder="Observação opcional do fechamento mensal (ex: Repasse via PIX em 05/01)"
+                placeholder="Observação do fechamento mensal, ex: repasse via PIX"
                 value={obsFechamento}
                 onChange={(e) => setObsFechamento(e.target.value)}
                 className="w-full text-xs p-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37]"
@@ -1322,8 +1335,8 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
 
             <div className="flex items-center gap-4 shrink-0">
               <div className="text-right">
-                <span className="text-[11px] font-bold uppercase text-[#525866] dark:text-slate-400 block">
-                  Líquido Final
+                <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 block">
+                  Líquido final
                 </span>
                 <span className="font-display text-2xl font-bold text-[#141619] dark:text-white tabular-nums">
                   {formatBRL(consolidado.saldoLiquido)}
@@ -1342,12 +1355,12 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
                 {fechamentoAtual?.status === 'fechado' ? (
                   <>
                     <Unlock className="w-4 h-4" />
-                    <span>Reabrir Mês</span>
+                    <span>Reabrir mês</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-4 h-4" />
-                    <span>Fechar Mês & Emitir Recibo</span>
+                    <span>Fechar mês</span>
                   </>
                 )}
               </button>
@@ -1359,7 +1372,9 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
         <div className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl overflow-hidden">
           <div className="px-4 py-3 border-b border-[#E2DFD7] dark:border-[#252B37] flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#141619] dark:text-white">
-              Relatório Consolidado por Competência ({alvoRegistroFechamento})
+              {corretorFiltro === 'todos'
+                ? 'Relatório consolidado por competência'
+                : `Relatório de ${corretorFiltro} por competência`}
             </h3>
             <span className="text-xs text-[#525866] dark:text-slate-400">
               Clique em um mês para detalhar

@@ -412,7 +412,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     const pastaNome = breadcrumb[breadcrumb.length - 1].nome;
     showToast(
       pastasCriadasIds.length > 0
-        ? `${pastasCriadasIds.length} pasta(s) e ${anexosLidos.length} arquivo(s) importados em ${pastaNome}.`
+        ? `${pastasCriadasIds.length} ${pastasCriadasIds.length === 1 ? 'pasta' : 'pastas'} e ${anexosLidos.length} ${anexosLidos.length === 1 ? 'arquivo importado' : 'arquivos importados'} em ${pastaNome}.`
         : anexosLidos.length === 1
           ? `"${anexosLidos[0].nome}" anexado em ${pastaNome}.`
           : `${anexosLidos.length} documentos anexados em ${pastaNome}.`,
@@ -498,8 +498,8 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
 
     showToast(
       pastasImportadasIds.length > 0
-        ? `${pastasImportadasIds.length} diretório(s) e ${novosAnexos.length} arquivo(s) importados!`
-        : `${novosAnexos.length} arquivo(s) anexado(s)!`,
+        ? `${pastasImportadasIds.length} ${pastasImportadasIds.length === 1 ? 'diretório' : 'diretórios'} e ${novosAnexos.length} ${novosAnexos.length === 1 ? 'arquivo importado' : 'arquivos importados'}!`
+        : `${novosAnexos.length} ${novosAnexos.length === 1 ? 'arquivo anexado' : 'arquivos anexados'}!`,
       'success'
     );
   };
@@ -596,7 +596,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
         <div>
           <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-            <span>{rootLabel} ({contrato.anexos.length} arquivo(s))</span>
+            <span>{rootLabel} · {contrato.anexos.length} {contrato.anexos.length === 1 ? 'arquivo' : 'arquivos'}</span>
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Organize diretórios livremente dentro de <strong>{rootLabel}</strong> (duplo-clique para abrir pastas) e anexe documentos aqui.
@@ -654,7 +654,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
 
           <label className="px-3 py-1.5 bg-[#B91C1C] hover:bg-[#991B1B] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
             <UploadCloud className="w-4 h-4" />
-            <span>Anexar Documento(s)</span>
+            <span>Anexar documento</span>
             <input
               type="file"
               multiple
@@ -703,7 +703,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {/* Coluna Esquerda: Árvore de Diretórios */}
         <div className="md:col-span-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-1 max-h-[420px] overflow-y-auto">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 pb-1">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 px-2 pb-1">
             Diretórios
           </div>
 
@@ -813,7 +813,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
             </div>
 
             <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              {subpastasDoDiretorio.length} pasta(s) · {arquivosDoDiretorio.length} arquivo(s)
+              {subpastasDoDiretorio.length} {subpastasDoDiretorio.length === 1 ? 'pasta' : 'pastas'} · {arquivosDoDiretorio.length} {arquivosDoDiretorio.length === 1 ? 'arquivo' : 'arquivos'}
             </span>
           </div>
 
@@ -846,7 +846,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
           {termoBuscaAtivo ? (
             <div className="space-y-3">
               <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {arquivosEncontradosBusca.length} arquivo(s) e {subpastasEncontradasBusca.length} pasta(s) para "{buscaInterna}"
+                {arquivosEncontradosBusca.length} {arquivosEncontradosBusca.length === 1 ? 'arquivo' : 'arquivos'} e {subpastasEncontradasBusca.length} {subpastasEncontradasBusca.length === 1 ? 'pasta' : 'pastas'} para "{buscaInterna}"
               </div>
 
               {subpastasEncontradasBusca.length > 0 && (
@@ -988,7 +988,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
                             {p.nome}
                           </span>
                           <span className="text-[10px] text-slate-500 tabular-nums">
-                            {qtd} item(ns)
+                            {qtd} {qtd === 1 ? 'item' : 'itens'}
                           </span>
                         </div>
                       </button>
@@ -1135,7 +1135,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
                   Pasta "{breadcrumb[breadcrumb.length - 1].nome}" vazia
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Crie subpastas em <strong>Nova Pasta</strong>, clique em <strong>Anexar Documento(s)</strong>, <strong>Importar Pasta</strong>, arraste arquivos ou pastas inteiras para cá ou cole com <kbd className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px]">Ctrl+V</kbd>.
+                  Crie subpastas em <strong>Nova Pasta</strong>, clique em <strong>Anexar documento</strong>, <strong>Importar Pasta</strong>, arraste arquivos ou pastas inteiras para cá ou cole com <kbd className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px]">Ctrl+V</kbd>.
                 </p>
               </div>
             )

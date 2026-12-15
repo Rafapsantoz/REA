@@ -145,7 +145,7 @@ const CamposPessoaJuridica: React.FC<CamposPessoaJuridicaProps> = ({
         <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Endereço</label>
         <input
           type="text"
-          placeholder="Rua / Av., número"
+          placeholder="Rua ou avenida, número"
           value={dados.endereco}
           onChange={(e) => onChange({ endereco: e.target.value })}
           className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
@@ -977,7 +977,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Telefone / WhatsApp</label>
+                  <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Telefone</label>
                   <input
                     type="tel"
                     inputMode="tel"
@@ -1080,7 +1080,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">E-mail (opcional)</label>
+                      <label className="text-xs text-[#525866] dark:text-slate-400 block mb-1">E-mail</label>
                       <input
                         type="email"
                         placeholder="conjuge@email.com"
@@ -1185,7 +1185,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     type="tel"
                     inputMode="tel"
                     maxLength={15}
-                    placeholder="Telefone / WhatsApp"
+                    placeholder="Telefone"
                     value={locatarioTelefone}
                     onChange={(e) => setLocatarioTelefone(maskTelefone(e.target.value))}
                     className={`text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border text-[#141619] dark:text-white tabular-nums ${
@@ -1245,7 +1245,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                     type="tel"
                     inputMode="tel"
                     maxLength={15}
-                    placeholder="Telefone / WhatsApp"
+                    placeholder="Telefone"
                     value={loc.telefone}
                     onChange={(e) => handleUpdateLocatario(loc.id, 'telefone', maskTelefone(e.target.value))}
                     className="text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
@@ -1441,7 +1441,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between text-xs">
-                  <span className="text-emerald-800 dark:text-emerald-300 font-bold">Base Pagamento de Locação (Comissão):</span>
+                  <span className="text-emerald-800 dark:text-emerald-300 font-bold">Base pagamento de locação:</span>
                   <span className="font-bold text-emerald-800 dark:text-emerald-300 tabular-nums text-sm">
                     R$ {resumoAluguel.baseCalculoComissao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
@@ -1454,7 +1454,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <label className="text-sm font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
-                  <span>Corretores responsáveis (opcional)</span>
+                  <span>Corretores responsáveis</span>
                 </label>
                 <span className="text-xs font-semibold text-[#525866] dark:text-slate-400 tabular-nums">
                   {corretoresSelecionados.length === 0
