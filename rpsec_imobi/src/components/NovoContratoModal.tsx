@@ -292,6 +292,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
   const [imovelCep, setImovelCep] = useState('');
   const [buscandoCepImovel, setBuscandoCepImovel] = useState(false);
   const [imovelEndereco, setImovelEndereco] = useState('');
+  const [imovelComplemento, setImovelComplemento] = useState('');
   const [imovelBairro, setImovelBairro] = useState('');
   const [imovelCidade, setImovelCidade] = useState('Mococa/SP');
 
@@ -477,6 +478,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
       imovelId: imovelId,
       imovelCep,
       imovelEndereco: imovelEndereco,
+      imovelComplemento: imovelComplemento.trim() || undefined,
       imovelBairro: imovelBairro,
       imovelCidade: imovelCidade,
       corretorResponsavel: corretoresSelecionados[0] || '',
@@ -828,7 +830,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-            <div className="sm:col-span-3">
+            <div className="sm:col-span-2">
               <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-1 mb-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#B91C1C]" />
                 <span>CEP</span>
@@ -846,7 +848,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums focus:border-[#B91C1C] outline-none"
               />
             </div>
-            <div className="sm:col-span-5">
+            <div className="sm:col-span-4">
               <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">
                 Endereço do imóvel
               </label>
@@ -855,6 +857,18 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 value={imovelEndereco}
                 onChange={(e) => setImovelEndereco(e.target.value)}
                 placeholder="Ex.: Rua Santos Dumont, 410"
+                className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">
+                Complemento
+              </label>
+              <input
+                type="text"
+                value={imovelComplemento}
+                onChange={(e) => setImovelComplemento(e.target.value)}
+                placeholder="Apto, casa, sala..."
                 className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
               />
             </div>

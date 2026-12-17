@@ -837,18 +837,12 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           {/* ========================================================= */}
           {activeTab === 'anexos' && (
             <div className="space-y-3">
-              {!contrato.checklistAbertura.pastaArquivoCriada && (
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-200">
-                  A pasta <strong>Contrato #{contrato.numeroOrdem}</strong> será disponibilizada automaticamente no diretório principal <strong>Arquivo</strong> após o primeiro <strong>Salvar alterações</strong> deste contrato.
-                </div>
-              )}
               <SessaoPastaDigital
                 contrato={contrato}
                 onChangeContrato={(atualizado) => {
-                  setContrato(atualizado);
-                  if (atualizado.checklistAbertura.pastaArquivoCriada) {
-                    onUpdateContrato(atualizado);
-                  }
+                  const { atualizado: comPasta } = garantirPastaArquivo(atualizado);
+                  setContrato(comPasta);
+                  onUpdateContrato(comPasta);
                 }}
                 rootLabel={`Contrato #${contrato.numeroOrdem}`}
                 breadcrumbPrefix={[{ label: 'Arquivo' }]}

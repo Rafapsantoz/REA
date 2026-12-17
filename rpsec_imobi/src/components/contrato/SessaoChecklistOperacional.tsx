@@ -17,7 +17,10 @@ import {
   ChecklistAbertura,
   ConjugeDados,
   ContratoLocacaoCompleto,
+  CotacaoSeguroDetalhe,
   GarantidorDetalhe,
+  ModalidadePagamentoSeguro,
+  StatusCotacaoSeguro,
   StatusUtilidade,
   Testemunha,
   TipoGarantiaPermitida,
@@ -325,6 +328,228 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
   return (
     <>
+      {/* COTAÇÃO DE SEGURO INCÊNDIO E SEGURO FIANÇA (ANTES DO GARANTIDOR) */}
+      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Flame className="w-5 h-5 text-orange-500" />
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Cotação de Seguro Incêndio e Seguro Fiança
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Defina como fazer a cotação, modalidade de pagamento (mensal ou à vista), valor e seguradora contratada antes do garantidor.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {([
+            {
+              chave: 'cotacaoSeguroIncendio' as const,
+              titulo: 'Cotação de Seguro Incêndio',
+              corTitulo: 'text-orange-600 dark:text-orange-400',
+              placeholderComo: 'Ex.: Enviar área, valor do imóvel e atividade para corretora parceira'
+            },
+            {
+              chave: 'cotacaoSeguroFianca' as const,
+              titulo: 'Cotação de Seguro Fiança',
+              corTitulo: 'text-indigo-600 dark:text-indigo-400',
+              placeholderComo: 'Ex.: Analisar CPF/renda do interessado na seguradora antes de aprovar'
+            }
+          ]).map((cfg) => {
+            const legadoIncendio: CotacaoSeguroDetalhe =
+              cfg.chave === 'cotacaoSeguroIncendio'
+                ? {
+                    status: checklist.seguroIncendioApolice
+                      ? 'contratada'
+                      : checklist.seguroIncendioCotado
+                        ? 'aprovada'
+                        : 'pendente',
+                    comoFazer: '',
+                    seguradora: checklist.seguradoraNome || '',
+                    valorCotacao: checklist.seguroIncendioValor || undefined,
+                    modalidadePagamento: checklist.seguroIncendioFormaPagamento === 'a_vista' ? 'a_vista' : 'mensal',
+                    numeroPropostaApolice: checklist.seguradoraApoliceNumero || '',
+                    obs: checklist.seguroIncendioObs || ''
+                  }
+                : {
+                    status: 'pendente',
+                    comoFazer: '',
+                    seguradora: '',
+                    valorCotacao: undefined,
+                    modalidadePagamento: 'mensal',
+                    numeroPropostaApolice: '',
+                    obs: ''
+                  };
+
+            const cot: CotacaoSeguroDetalhe = {
+              ...legadoIncendio,
+              ...(checklist[cfg.chave] || {})
+            };
+
+            const atualizarCotacao = (patch: Partial<CotacaoSeguroDetalhe>) => {
+              const proxima: CotacaoSeguroDetalhe = { ...cot, ...patch };
+              const extraIncendio: Partial<ChecklistAbertura> =
+                cfg.chave === 'cotacaoSeguroIncendio'
+                  ? {
+                      seguradoraNome: proxima.seguradora || '',
+                      seguradoraApoliceNumero: proxima.numeroPropostaApolice || '',
+                      seguroIncendioValor: Number(proxima.valorCotacao) || 0,
+                      seguroIncendioFormaPagamento: proxima.modalidadePagamento === 'a_vista' ? 'a_vista' : 'parcelado',
+                      seguroIncendioCotado:
+                        proxima.status === 'aprovada' || proxima.status === 'contratada' || proxima.status === 'nao_aplicavel',
+                      seguroIncendioApolice:
+                        proxima.status === 'contratada' || proxima.status === 'nao_aplicavel',
+                      seguroIncendioObs: proxima.obs || ''
+                    }
+                  : {};
+
+              atualizarChecklist({
+                [cfg.chave]: proxima,
+                ...extraIncendio
+              });
+            };
+
+            const opcoesStatus: Array<{ id: StatusCotacaoSeguro; label: string }> = [
+              { id: 'pendente', label: 'Pendente' },
+              { id: 'cotando', label: 'Cotando' },
+              { id: 'aprovada', label: 'Aprovada' },
+              { id: 'contratada', label: 'Contratada' },
+              { id: 'nao_aplicavel', label: 'Não aplicável' }
+            ];
+
+            return (
+              <div
+                key={cfg.chave}
+                className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className={`text-xs font-bold flex items-center gap-1.5 ${cfg.corTitulo}`}>
+                    <Flame className="w-4 h-4" />
+                    {cfg.titulo}
+                  </span>
+
+                  <select
+                    aria-label={`Status da ${cfg.titulo}`}
+                    value={cot.status}
+                    onChange={(e) => atualizarCotacao({ status: e.target.value as StatusCotacaoSeguro })}
+                    className="text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  >
+                    {opcoesStatus.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Como fazer a cotação
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={cfg.placeholderComo}
+                    value={cot.comoFazer || ''}
+                    onChange={(e) => atualizarCotacao({ comoFazer: e.target.value })}
+                    className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Seguradora contratada
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex.: Porto Seguro, Tokio Marine"
+                      value={cot.seguradora || ''}
+                      onChange={(e) => atualizarCotacao({ seguradora: e.target.value })}
+                      className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Valor da cotação (R$)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      placeholder="0,00"
+                      value={cot.valorCotacao ?? ''}
+                      onChange={(e) =>
+                        atualizarCotacao({
+                          valorCotacao: e.target.value === '' ? undefined : Number(e.target.value)
+                        })
+                      }
+                      className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs items-end">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Pagamento da cotação
+                    </label>
+                    <div className="inline-flex w-full rounded-lg bg-slate-100 dark:bg-slate-950 p-0.5 border border-slate-200 dark:border-slate-800">
+                      {([
+                        { id: 'mensal', label: 'Mensal' },
+                        { id: 'a_vista', label: 'À vista' }
+                      ] as Array<{ id: ModalidadePagamentoSeguro; label: string }>).map((mod) => (
+                        <button
+                          key={mod.id}
+                          type="button"
+                          onClick={() => atualizarCotacao({ modalidadePagamento: mod.id })}
+                          className={`flex-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                            (cot.modalidadePagamento || 'mensal') === mod.id
+                              ? 'bg-[#B91C1C] text-white'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {mod.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Número da proposta ou apólice
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Opcional"
+                      value={cot.numeroPropostaApolice || ''}
+                      onChange={(e) => atualizarCotacao({ numeroPropostaApolice: e.target.value })}
+                      className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Observação
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Condições, parcelas, carência ou detalhes..."
+                    value={cot.obs || ''}
+                    onChange={(e) => atualizarCotacao({ obs: e.target.value })}
+                    className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* 4. CHECKLIST INFORMAÇÃO DO GARANTIDOR */}
       <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -617,8 +842,33 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                       <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                          CEP
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={9}
+                          placeholder="00000-000"
+                          value={det.cep || ''}
+                          onChange={(e) => {
+                            const val = maskCep(e.target.value);
+                            atualizarDetalheGarantia(op.id, { cep: val });
+                            preencherPorCepFiador(val, (end) =>
+                              atualizarDetalheGarantia(op.id, {
+                                cep: end.cep,
+                                endereco: end.endereco || det.endereco,
+                                bairro: end.bairro || det.bairro,
+                                cidade: end.cidade || det.cidade
+                              })
+                            );
+                          }}
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                        />
+                      </div>
+                      <div className="sm:col-span-5">
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                           End. Fixo
                         </label>
@@ -630,7 +880,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                         />
                       </div>
-                      <div>
+                      <div className="sm:col-span-3">
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                           Bairro
                         </label>
@@ -641,43 +891,16 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                            Cidade
-                          </label>
-                          <input
-                            type="text"
-                            value={det.cidade || ''}
-                            onChange={(e) => atualizarDetalheGarantia(op.id, { cidade: e.target.value })}
-                            className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
-                            CEP
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={9}
-                            placeholder="00000-000"
-                            value={det.cep || ''}
-                            onChange={(e) => {
-                              const val = maskCep(e.target.value);
-                              atualizarDetalheGarantia(op.id, { cep: val });
-                              preencherPorCepFiador(val, (end) =>
-                                atualizarDetalheGarantia(op.id, {
-                                  cep: end.cep,
-                                  endereco: end.endereco || det.endereco,
-                                  bairro: end.bairro || det.bairro,
-                                  cidade: end.cidade || det.cidade
-                                })
-                              );
-                            }}
-                            className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-                          />
-                        </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                          Cidade
+                        </label>
+                        <input
+                          type="text"
+                          value={det.cidade || ''}
+                          onChange={(e) => atualizarDetalheGarantia(op.id, { cidade: e.target.value })}
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                        />
                       </div>
                     </div>
 
@@ -797,6 +1020,31 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                             <input
                               type="text"
+                              maxLength={9}
+                              placeholder="CEP"
+                              value={det.conjuge?.cep || ''}
+                              onChange={(e) => {
+                                const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
+                                const val = maskCep(e.target.value);
+                                atualizarDetalheGarantia(op.id, {
+                                  conjuge: { ...atualConj, cep: val }
+                                });
+                                preencherPorCepFiador(val, (end) =>
+                                  atualizarDetalheGarantia(op.id, {
+                                    conjuge: {
+                                      ...atualConj,
+                                      cep: end.cep,
+                                      endereco: end.endereco || atualConj.endereco,
+                                      bairro: end.bairro || atualConj.bairro,
+                                      cidade: end.cidade || atualConj.cidade
+                                    }
+                                  })
+                                );
+                              }}
+                              className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
+                            />
+                            <input
+                              type="text"
                               placeholder="End."
                               value={det.conjuge?.endereco || ''}
                               onChange={(e) => {
@@ -826,31 +1074,6 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                                 atualizarDetalheGarantia(op.id, { conjuge: { ...atualConj, cidade: e.target.value } });
                               }}
                               className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
-                            />
-                            <input
-                              type="text"
-                              maxLength={9}
-                              placeholder="CEP"
-                              value={det.conjuge?.cep || ''}
-                              onChange={(e) => {
-                                const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
-                                const val = maskCep(e.target.value);
-                                atualizarDetalheGarantia(op.id, {
-                                  conjuge: { ...atualConj, cep: val }
-                                });
-                                preencherPorCepFiador(val, (end) =>
-                                  atualizarDetalheGarantia(op.id, {
-                                    conjuge: {
-                                      ...atualConj,
-                                      cep: end.cep,
-                                      endereco: end.endereco || atualConj.endereco,
-                                      bairro: end.bairro || atualConj.bairro,
-                                      cidade: end.cidade || atualConj.cidade
-                                    }
-                                  })
-                                );
-                              }}
-                              className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
                             />
                           </div>
                         )}

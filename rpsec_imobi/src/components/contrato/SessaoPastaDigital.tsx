@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { AnexoArquivo, PastaDigital } from '../../types';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
   corresponderTextoArquivo,
   descreverCaminhoPasta,
@@ -41,7 +42,17 @@ interface SessaoPastaDigitalProps<T extends PastaDigitalContainer> {
   initialFolderId?: string | null;
 }
 
-const MAX_EMBED_BYTES = 3 * 1024 * 1024; // 3 MB
+const MAX_EMBED_BYTES = 3 * 1024 * 1024; // 3 MB (fallback offline)
+const MAX_STORAGE_BYTES = 20 * 1024 * 1024; // 20 MB (Supabase Storage)
+const STORAGE_BUCKET = 'pastas-contratos';
+
+function sanitizarNomeArquivoStorage(nome: string): string {
+  return nome
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'arquivo';
+}
 
 function formatarTamanhoArquivo(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -50,38 +61,66 @@ function formatarTamanhoArquivo(bytes: number): string {
   return `${(kb / 1024).toFixed(2)} MB`;
 }
 
-function lerArquivoParaAnexo(
+async function lerArquivoParaAnexo(
   file: File,
-  pastaId: string
+  pastaId: string,
+  contratoId: string
 ): Promise<{ anexo: AnexoArquivo; ignoradoPorSerDiretorio?: boolean }> {
-  return new Promise((resolve) => {
-    // Em alguns navegadores uma pasta arrastada aparece em FileList com tamanho 0 e sem MIME/extensão
-    if (file.size === 0 && !file.type && !file.name.includes('.')) {
-      resolve({
-        anexo: {
-          id: '',
-          nome: file.name,
-          categoria: 'geral',
-          pastaId,
-          tamanho: '0 B',
-          dataUpload: ''
-        },
-        ignoradoPorSerDiretorio: true
-      });
-      return;
-    }
-
-    const base: AnexoArquivo = {
-      id: `anx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      nome: file.name,
-      categoria: 'geral',
-      pastaId,
-      tipoMime: file.type || undefined,
-      tamanho: formatarTamanhoArquivo(file.size),
-      dataUpload: new Date().toLocaleDateString('pt-BR')
+  // Em alguns navegadores uma pasta arrastada aparece em FileList com tamanho 0 e sem MIME/extensão
+  if (file.size === 0 && !file.type && !file.name.includes('.')) {
+    return {
+      anexo: {
+        id: '',
+        nome: file.name,
+        categoria: 'geral',
+        pastaId,
+        tamanho: '0 B',
+        dataUpload: ''
+      },
+      ignoradoPorSerDiretorio: true
     };
+  }
 
-    if (file.size <= MAX_EMBED_BYTES) {
+  const anexoId = `anx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const base: AnexoArquivo = {
+    id: anexoId,
+    nome: file.name,
+    categoria: 'geral',
+    pastaId,
+    tipoMime: file.type || undefined,
+    tamanho: formatarTamanhoArquivo(file.size),
+    dataUpload: new Date().toLocaleDateString('pt-BR')
+  };
+
+  if (isSupabaseConfigured && supabase && file.size > 0 && file.size <= MAX_STORAGE_BYTES) {
+    try {
+      const nomeSeguro = sanitizarNomeArquivoStorage(file.name);
+      const caminho = `${contratoId}/${anexoId}_${nomeSeguro}`;
+      const { error: uploadError } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(caminho, file, {
+          contentType: file.type || 'application/octet-stream',
+          upsert: true
+        });
+
+      if (!uploadError) {
+        const { data: pubData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(caminho);
+        return {
+          anexo: {
+            ...base,
+            storagePath: caminho,
+            url: pubData.publicUrl
+          }
+        };
+      }
+      console.warn('Falha no upload para Supabase Storage, usando fallback:', uploadError.message);
+    } catch (err) {
+      console.warn('Erro ao enviar para Supabase Storage:', err);
+    }
+  }
+
+  if (file.size <= MAX_EMBED_BYTES) {
+    return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => {
         resolve({
@@ -93,10 +132,10 @@ function lerArquivoParaAnexo(
       };
       reader.onerror = () => resolve({ anexo: base });
       reader.readAsDataURL(file);
-    } else {
-      resolve({ anexo: base });
-    }
-  });
+    });
+  }
+
+  return { anexo: base };
 }
 
 function lerTodasEntradasDiretorio(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
@@ -381,7 +420,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
         pastaDestino = cursor;
       }
 
-      const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, pastaDestino);
+      const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, pastaDestino, contrato.id);
       if (!ignoradoPorSerDiretorio) {
         anexosLidos.push(anexo);
       }
@@ -447,7 +486,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       if (entry.isFile) {
         const file = await lerArquivoDeEntry(entry as FileSystemFileEntry);
         if (file) {
-          const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, parentId);
+          const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, parentId, contrato.id);
           if (!ignoradoPorSerDiretorio) {
             novosAnexos.push(anexo);
           }
@@ -518,6 +557,9 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
 
   const handleRemoverArquivo = (anexoId: string) => {
     const alvo = contrato.anexos.find((a) => a.id === anexoId);
+    if (alvo?.storagePath && isSupabaseConfigured && supabase) {
+      supabase.storage.from(STORAGE_BUCKET).remove([alvo.storagePath]).catch(console.warn);
+    }
     onChangeContrato({
       ...contrato,
       anexos: contrato.anexos.filter((a) => a.id !== anexoId)

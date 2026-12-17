@@ -169,6 +169,20 @@ export interface GarantidorDetalhe {
 
 export type GarantidoresDetalhesMap = Partial<Record<TipoGarantiaPermitida, GarantidorDetalhe>>;
 
+export type StatusCotacaoSeguro = 'pendente' | 'cotando' | 'aprovada' | 'contratada' | 'nao_aplicavel';
+export type ModalidadePagamentoSeguro = 'mensal' | 'a_vista';
+
+export interface CotacaoSeguroDetalhe {
+  status: StatusCotacaoSeguro;
+  comoFazer?: string;
+  seguradora?: string;
+  valorCotacao?: number;
+  modalidadePagamento?: ModalidadePagamentoSeguro;
+  numeroPropostaApolice?: string;
+  parcelas?: string;
+  obs?: string;
+}
+
 export interface ChecklistAbertura {
   // Bloco 1: Qualificação & Docs Pessoais
   docLocador: boolean;
@@ -200,7 +214,9 @@ export interface ChecklistAbertura {
   analiseGarantidor: boolean;
   pagamentoBoletoGarantia: boolean;
   
-  // Dados da Seguradora (em Elaboração de Contrato)
+  // Dados da Seguradora e Cotações (Incêndio e Fiança)
+  cotacaoSeguroIncendio?: CotacaoSeguroDetalhe;
+  cotacaoSeguroFianca?: CotacaoSeguroDetalhe;
   seguradoraNome?: string;
   seguradoraApoliceNumero?: string;
   seguroIncendioCotado: boolean;
@@ -355,6 +371,7 @@ export interface AnexoArquivo {
   pastaId?: string; // undefined ou 'root_arquivo' aponta para o diretório raiz "Arquivo"
   tipoMime?: string;
   url?: string;
+  storagePath?: string;
   tamanho: string;
   dataUpload: string;
 }
@@ -478,6 +495,7 @@ export interface ContratoLocacaoCompleto {
   imovelId: number;
   imovelCep?: string;
   imovelEndereco: string;
+  imovelComplemento?: string;
   imovelBairro: string;
   imovelCidade: string;
   fotosImovel?: FotoImovelContrato[];

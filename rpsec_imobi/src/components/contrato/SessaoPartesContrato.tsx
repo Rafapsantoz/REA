@@ -534,26 +534,6 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-          <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço da empresa</label>
-            <input
-              type="text"
-              placeholder="Rua, Avenida, nº"
-              value={emp.endereco || ''}
-              onChange={(e) => atualizarEmpresa(parte, { endereco: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
-            <input
-              type="text"
-              placeholder="Sala ou galpão"
-              value={emp.complemento || ''}
-              onChange={(e) => atualizarEmpresa(parte, { complemento: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
-            />
-          </div>
           <div>
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
             <input
@@ -575,6 +555,26 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 );
               }}
               className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço da empresa</label>
+            <input
+              type="text"
+              placeholder="Rua, Avenida, nº"
+              value={emp.endereco || ''}
+              onChange={(e) => atualizarEmpresa(parte, { endereco: e.target.value })}
+              className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
+            <input
+              type="text"
+              placeholder="Sala ou galpão"
+              value={emp.complemento || ''}
+              onChange={(e) => atualizarEmpresa(parte, { complemento: e.target.value })}
+              className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
             />
           </div>
         </div>
@@ -1032,8 +1032,31 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
 
               <HistoricoCpfAlert cpf={contrato.locatario.cpf} />
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="00000-000"
+                    value={contrato.locatario.cep || ''}
+                    onChange={(e) => {
+                      const val = maskCep(e.target.value);
+                      atualizarLocatario({ cep: val });
+                      preencherPorCep(val, (end) =>
+                        atualizarLocatario({
+                          cep: end.cep,
+                          enderecoCorrespondencia: end.endereco || contrato.locatario.enderecoCorrespondencia,
+                          bairro: end.bairro || contrato.locatario.bairro,
+                          cidade: end.cidade || contrato.locatario.cidade
+                        })
+                      );
+                    }}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                  />
+                </div>
+                <div className="sm:col-span-5">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço para Correspondência</label>
                   <input
                     type="text"
@@ -1043,7 +1066,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div>
+                <div className="sm:col-span-3">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
                   <input
                     type="text"
@@ -1052,39 +1075,14 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Cidade</label>
-                    <input
-                      type="text"
-                      value={contrato.locatario.cidade || ''}
-                      onChange={(e) => atualizarLocatario({ cidade: e.target.value })}
-                      className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={9}
-                      placeholder="00000-000"
-                      value={contrato.locatario.cep || ''}
-                      onChange={(e) => {
-                        const val = maskCep(e.target.value);
-                        atualizarLocatario({ cep: val });
-                        preencherPorCep(val, (end) =>
-                          atualizarLocatario({
-                            cep: end.cep,
-                            enderecoCorrespondencia: end.endereco || contrato.locatario.enderecoCorrespondencia,
-                            bairro: end.bairro || contrato.locatario.bairro,
-                            cidade: end.cidade || contrato.locatario.cidade
-                          })
-                        );
-                      }}
-                      className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-                    />
-                  </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Cidade</label>
+                  <input
+                    type="text"
+                    value={contrato.locatario.cidade || ''}
+                    onChange={(e) => atualizarLocatario({ cidade: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
                 </div>
               </div>
 
@@ -1172,6 +1170,25 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                       <input
                         type="text"
+                        maxLength={9}
+                        placeholder="CEP"
+                        value={contrato.locatario.conjuge?.cep || ''}
+                        onChange={(e) => {
+                          const val = maskCep(e.target.value);
+                          atualizarConjugeLocatario({ cep: val });
+                          preencherPorCep(val, (end) =>
+                            atualizarConjugeLocatario({
+                              cep: end.cep,
+                              endereco: end.endereco || contrato.locatario.conjuge?.endereco,
+                              bairro: end.bairro || contrato.locatario.conjuge?.bairro,
+                              cidade: end.cidade || contrato.locatario.conjuge?.cidade
+                            })
+                          );
+                        }}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
+                      />
+                      <input
+                        type="text"
                         placeholder="Endereço"
                         value={contrato.locatario.conjuge?.endereco || ''}
                         onChange={(e) => atualizarConjugeLocatario({ endereco: e.target.value })}
@@ -1190,25 +1207,6 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         value={contrato.locatario.conjuge?.cidade || ''}
                         onChange={(e) => atualizarConjugeLocatario({ cidade: e.target.value })}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
-                      />
-                      <input
-                        type="text"
-                        maxLength={9}
-                        placeholder="CEP"
-                        value={contrato.locatario.conjuge?.cep || ''}
-                        onChange={(e) => {
-                          const val = maskCep(e.target.value);
-                          atualizarConjugeLocatario({ cep: val });
-                          preencherPorCep(val, (end) =>
-                            atualizarConjugeLocatario({
-                              cep: end.cep,
-                              endereco: end.endereco || contrato.locatario.conjuge?.endereco,
-                              bairro: end.bairro || contrato.locatario.conjuge?.bairro,
-                              cidade: end.cidade || contrato.locatario.conjuge?.cidade
-                            })
-                          );
-                        }}
-                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
                       />
                     </div>
                   )}
@@ -1635,8 +1633,31 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="00000-000"
+                    value={contrato.locador.cep || ''}
+                    onChange={(e) => {
+                      const val = maskCep(e.target.value);
+                      atualizarLocador({ cep: val });
+                      preencherPorCep(val, (end) =>
+                        atualizarLocador({
+                          cep: end.cep,
+                          enderecoCorrespondencia: end.endereco || contrato.locador.enderecoCorrespondencia,
+                          bairro: end.bairro || contrato.locador.bairro,
+                          cidade: end.cidade || contrato.locador.cidade
+                        })
+                      );
+                    }}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+                  />
+                </div>
+                <div className="sm:col-span-5">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço para Correspondência</label>
                   <input
                     type="text"
@@ -1646,7 +1667,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div>
+                <div className="sm:col-span-3">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
                   <input
                     type="text"
@@ -1655,39 +1676,14 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Cidade</label>
-                    <input
-                      type="text"
-                      value={contrato.locador.cidade || ''}
-                      onChange={(e) => atualizarLocador({ cidade: e.target.value })}
-                      className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={9}
-                      placeholder="00000-000"
-                      value={contrato.locador.cep || ''}
-                      onChange={(e) => {
-                        const val = maskCep(e.target.value);
-                        atualizarLocador({ cep: val });
-                        preencherPorCep(val, (end) =>
-                          atualizarLocador({
-                            cep: end.cep,
-                            enderecoCorrespondencia: end.endereco || contrato.locador.enderecoCorrespondencia,
-                            bairro: end.bairro || contrato.locador.bairro,
-                            cidade: end.cidade || contrato.locador.cidade
-                          })
-                        );
-                      }}
-                      className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-                    />
-                  </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Cidade</label>
+                  <input
+                    type="text"
+                    value={contrato.locador.cidade || ''}
+                    onChange={(e) => atualizarLocador({ cidade: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
                 </div>
               </div>
 
@@ -1780,6 +1776,25 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                       <input
                         type="text"
+                        maxLength={9}
+                        placeholder="CEP"
+                        value={contrato.locador.conjuge.cep || ''}
+                        onChange={(e) => {
+                          const val = maskCep(e.target.value);
+                          atualizarConjugeLocador({ cep: val });
+                          preencherPorCep(val, (end) =>
+                            atualizarConjugeLocador({
+                              cep: end.cep,
+                              endereco: end.endereco || contrato.locador.conjuge?.endereco,
+                              bairro: end.bairro || contrato.locador.conjuge?.bairro,
+                              cidade: end.cidade || contrato.locador.conjuge?.cidade
+                            })
+                          );
+                        }}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80 tabular-nums"
+                      />
+                      <input
+                        type="text"
                         placeholder="Endereço"
                         value={contrato.locador.conjuge.endereco || ''}
                         onChange={(e) => atualizarConjugeLocador({ endereco: e.target.value })}
@@ -1798,25 +1813,6 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         value={contrato.locador.conjuge.cidade || ''}
                         onChange={(e) => atualizarConjugeLocador({ cidade: e.target.value })}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80"
-                      />
-                      <input
-                        type="text"
-                        maxLength={9}
-                        placeholder="CEP"
-                        value={contrato.locador.conjuge.cep || ''}
-                        onChange={(e) => {
-                          const val = maskCep(e.target.value);
-                          atualizarConjugeLocador({ cep: val });
-                          preencherPorCep(val, (end) =>
-                            atualizarConjugeLocador({
-                              cep: end.cep,
-                              endereco: end.endereco || contrato.locador.conjuge?.endereco,
-                              bairro: end.bairro || contrato.locador.conjuge?.bairro,
-                              cidade: end.cidade || contrato.locador.conjuge?.cidade
-                            })
-                          );
-                        }}
-                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80 tabular-nums"
                       />
                     </div>
                   )}

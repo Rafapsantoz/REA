@@ -89,7 +89,7 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
-          <div className="sm:col-span-5">
+          <div className="sm:col-span-4">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
               Endereço do Imóvel
             </label>
@@ -100,7 +100,19 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
             />
           </div>
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+              Complemento
+            </label>
+            <input
+              type="text"
+              placeholder="Apto, casa, sala..."
+              value={contrato.imovelComplemento || ''}
+              onChange={(e) => onChangeContrato({ ...contrato, imovelComplemento: e.target.value })}
+              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+            />
+          </div>
+          <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
             <input
               type="text"
