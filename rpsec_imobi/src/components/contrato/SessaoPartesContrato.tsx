@@ -533,8 +533,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">CEP</label>
             <input
               type="text"
@@ -557,17 +557,27 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
               className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-5">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço da empresa</label>
             <input
               type="text"
-              placeholder="Rua, Avenida, nº"
+              placeholder="Rua, Avenida..."
               value={emp.endereco || ''}
               onChange={(e) => atualizarEmpresa(parte, { endereco: e.target.value })}
               className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
             />
           </div>
-          <div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Nº</label>
+            <input
+              type="text"
+              placeholder="Nº"
+              value={emp.numero || ''}
+              onChange={(e) => atualizarEmpresa(parte, { numero: e.target.value })}
+              className="w-full text-xs p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+            />
+          </div>
+          <div className="sm:col-span-3">
             <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
             <input
               type="text"
@@ -1056,17 +1066,37 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                   />
                 </div>
-                <div className="sm:col-span-5">
+                <div className="sm:col-span-3">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço para Correspondência</label>
                   <input
                     type="text"
-                    placeholder="Rua, nº, complemento"
+                    placeholder="Rua, avenida..."
                     value={contrato.locatario.enderecoCorrespondencia || ''}
                     onChange={(e) => atualizarLocatario({ enderecoCorrespondencia: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Nº</label>
+                  <input
+                    type="text"
+                    placeholder="Nº"
+                    value={contrato.locatario.numero || ''}
+                    onChange={(e) => atualizarLocatario({ numero: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
+                  <input
+                    type="text"
+                    placeholder="Apto, bloco..."
+                    value={contrato.locatario.complemento || ''}
+                    onChange={(e) => atualizarLocatario({ complemento: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
                   <input
                     type="text"
@@ -1167,7 +1197,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   </div>
 
                   {contrato.locatario.conjuge?.mesmoEnderecoTitular === false && (
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
                       <input
                         type="text"
                         maxLength={9}
@@ -1192,6 +1222,20 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         placeholder="Endereço"
                         value={contrato.locatario.conjuge?.endereco || ''}
                         onChange={(e) => atualizarConjugeLocatario({ endereco: e.target.value })}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Nº"
+                        value={contrato.locatario.conjuge?.numero || ''}
+                        onChange={(e) => atualizarConjugeLocatario({ numero: e.target.value })}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Complemento"
+                        value={contrato.locatario.conjuge?.complemento || ''}
+                        onChange={(e) => atualizarConjugeLocatario({ complemento: e.target.value })}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
                       />
                       <input
@@ -1657,17 +1701,37 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                   />
                 </div>
-                <div className="sm:col-span-5">
+                <div className="sm:col-span-3">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Endereço para Correspondência</label>
                   <input
                     type="text"
-                    placeholder="Rua, nº, complemento"
+                    placeholder="Rua, avenida..."
                     value={contrato.locador.enderecoCorrespondencia || ''}
                     onChange={(e) => atualizarLocador({ enderecoCorrespondencia: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                   />
                 </div>
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Nº</label>
+                  <input
+                    type="text"
+                    placeholder="Nº"
+                    value={contrato.locador.numero || ''}
+                    onChange={(e) => atualizarLocador({ numero: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Complemento</label>
+                  <input
+                    type="text"
+                    placeholder="Apto, bloco..."
+                    value={contrato.locador.complemento || ''}
+                    onChange={(e) => atualizarLocador({ complemento: e.target.value })}
+                    className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Bairro</label>
                   <input
                     type="text"
@@ -1773,7 +1837,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   </div>
 
                   {contrato.locador.conjuge.mesmoEnderecoTitular === false && (
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
                       <input
                         type="text"
                         maxLength={9}
@@ -1798,6 +1862,20 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                         placeholder="Endereço"
                         value={contrato.locador.conjuge.endereco || ''}
                         onChange={(e) => atualizarConjugeLocador({ endereco: e.target.value })}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Nº"
+                        value={contrato.locador.conjuge.numero || ''}
+                        onChange={(e) => atualizarConjugeLocador({ numero: e.target.value })}
+                        className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Complemento"
+                        value={contrato.locador.conjuge.complemento || ''}
+                        onChange={(e) => atualizarConjugeLocador({ complemento: e.target.value })}
                         className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80"
                       />
                       <input

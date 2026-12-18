@@ -276,6 +276,7 @@ function mapCorretorToRow(corretor: Corretor): CorretorRow {
 function mapContratoFromRow(row: ContratoRow): ContratoLocacaoCompleto {
   const valoresRaw = (row.valores || {}) as ContratoLocacaoCompleto['valores'] & {
     imovelCep?: string;
+    imovelNumero?: string;
     imovelComplemento?: string;
     obsComissao?: string;
   };
@@ -285,6 +286,7 @@ function mapContratoFromRow(row: ContratoRow): ContratoLocacaoCompleto {
     imovelId: row.imovel_id,
     imovelCep: valoresRaw.imovelCep || undefined,
     imovelEndereco: row.imovel_endereco,
+    imovelNumero: valoresRaw.imovelNumero || undefined,
     imovelComplemento: valoresRaw.imovelComplemento || undefined,
     imovelBairro: row.imovel_bairro,
     imovelCidade: row.imovel_cidade,
@@ -402,6 +404,7 @@ function mapContratoToRow(contrato: ContratoLocacaoCompleto): ContratoRow {
     valores: {
       ...contrato.valores,
       imovelCep: contrato.imovelCep || '',
+      imovelNumero: contrato.imovelNumero || '',
       imovelComplemento: contrato.imovelComplemento || '',
       obsComissao: contrato.obsComissao || ''
     } as ContratoLocacaoCompleto['valores'],

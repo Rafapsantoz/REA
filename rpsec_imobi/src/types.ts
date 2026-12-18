@@ -148,6 +148,8 @@ export interface GarantidorDetalhe {
   cpf?: string;
   rg?: string;
   endereco?: string;
+  numero?: string;
+  complemento?: string;
   bairro?: string;
   cidade?: string;
   cep?: string;
@@ -257,6 +259,7 @@ export interface ChecklistAbertura {
   assinaturaPrestadorTestemunhas?: boolean;
   obsContratoPrestador?: string;
 
+  fotosImovelSite?: boolean;
   pastaArquivoCriada?: boolean;
   lancadoNoPrograma: boolean;
   obsGerais: string;
@@ -440,6 +443,7 @@ export interface PessoaJuridicaDados {
   ie?: string;
   im?: string;
   endereco: string;
+  numero?: string;
   complemento?: string;
   bairro?: string;
   cidade?: string;
@@ -458,6 +462,8 @@ export interface ConjugeDados {
   rendaEstimada?: number;
   mesmoEnderecoTitular?: boolean;
   endereco?: string;
+  numero?: string;
+  complemento?: string;
   bairro?: string;
   cidade?: string;
   cep?: string;
@@ -495,6 +501,7 @@ export interface ContratoLocacaoCompleto {
   imovelId: number;
   imovelCep?: string;
   imovelEndereco: string;
+  imovelNumero?: string;
   imovelComplemento?: string;
   imovelBairro: string;
   imovelCidade: string;
@@ -515,6 +522,8 @@ export interface ContratoLocacaoCompleto {
     profissao?: string;
     estadoCivil?: string;
     enderecoCorrespondencia?: string;
+    numero?: string;
+    complemento?: string;
     bairro?: string;
     cidade?: string;
     cep?: string;
@@ -544,6 +553,8 @@ export interface ContratoLocacaoCompleto {
     rendaEstimada: number;
     estadoCivil: 'solteiro' | 'casado' | 'divorciado' | 'viuvo';
     enderecoCorrespondencia: string;
+    numero?: string;
+    complemento?: string;
     bairro?: string;
     cidade?: string;
     cep?: string;

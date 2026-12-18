@@ -868,19 +868,43 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                         />
                       </div>
-                      <div className="sm:col-span-5">
+                      <div className="sm:col-span-3">
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                           End. Fixo
                         </label>
                         <input
                           type="text"
-                          placeholder="Rua, nº, complemento"
+                          placeholder="Rua, avenida..."
                           value={det.endereco || ''}
                           onChange={(e) => atualizarDetalheGarantia(op.id, { endereco: e.target.value })}
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
                         />
                       </div>
-                      <div className="sm:col-span-3">
+                      <div className="sm:col-span-1">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                          Nº
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Nº"
+                          value={det.numero || ''}
+                          onChange={(e) => atualizarDetalheGarantia(op.id, { numero: e.target.value })}
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                          Complemento
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Apto, bloco..."
+                          value={det.complemento || ''}
+                          onChange={(e) => atualizarDetalheGarantia(op.id, { complemento: e.target.value })}
+                          className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                           Bairro
                         </label>
@@ -1017,7 +1041,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         </div>
 
                         {det.conjuge?.mesmoEnderecoTitular === false && (
-                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
                             <input
                               type="text"
                               maxLength={9}
@@ -1051,6 +1075,30 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                                 const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
                                 atualizarDetalheGarantia(op.id, {
                                   conjuge: { ...atualConj, endereco: e.target.value }
+                                });
+                              }}
+                              className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Nº"
+                              value={det.conjuge?.numero || ''}
+                              onChange={(e) => {
+                                const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
+                                atualizarDetalheGarantia(op.id, {
+                                  conjuge: { ...atualConj, numero: e.target.value }
+                                });
+                              }}
+                              className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Complemento"
+                              value={det.conjuge?.complemento || ''}
+                              onChange={(e) => {
+                                const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: false };
+                                atualizarDetalheGarantia(op.id, {
+                                  conjuge: { ...atualConj, complemento: e.target.value }
                                 });
                               }}
                               className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80"

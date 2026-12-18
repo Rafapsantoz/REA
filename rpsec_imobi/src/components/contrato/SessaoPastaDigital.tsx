@@ -227,6 +227,12 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
   const [confirmarExcluirPastaId, setConfirmarExcluirPastaId] = useState<string | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const [previewAnexo, setPreviewAnexo] = useState<AnexoArquivo | null>(null);
+  const [progressoUpload, setProgressoUpload] = useState<{
+    ativo: boolean;
+    enviados: number;
+    total: number;
+    etiqueta: string;
+  }>({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
 
   const pastaAtualExiste = pastaAtualId === ROOT_FOLDER_ID || pastaIdsExistentes.has(pastaAtualId);
   const diretorioAtivoId = pastaAtualExiste ? pastaAtualId : ROOT_FOLDER_ID;
@@ -392,13 +398,111 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     return { pasta: nova, criadaAgora: true };
   };
 
+  const enviarEmLotes = async ({
+    itens,
+    pastasAtualizadas,
+    pastasCriadasIds,
+    primeiraPastaAbrir,
+    etiquetaBase
+  }: {
+    itens: Array<{ file: File; pastaId: string }>;
+    pastasAtualizadas: PastaDigital[];
+    pastasCriadasIds: string[];
+    primeiraPastaAbrir?: string | null;
+    etiquetaBase: string;
+  }) => {
+    const LOTE_UPLOAD = 5;
+
+    if (pastasCriadasIds.length > 0) {
+      setExpandidas((prev) => {
+        const next = { ...prev, [diretorioAtivoId]: true };
+        for (const id of pastasCriadasIds) next[id] = true;
+        return next;
+      });
+      if (primeiraPastaAbrir) {
+        setPastaAtualId(primeiraPastaAbrir);
+      }
+      if (itens.length > 0) {
+        onChangeContrato({
+          ...contrato,
+          pastasDigitais: pastasAtualizadas
+        });
+      }
+    }
+
+    let anexosAcumulados = [...contrato.anexos];
+    let totalAnexadosAgora = 0;
+
+    setProgressoUpload({
+      ativo: true,
+      enviados: 0,
+      total: itens.length,
+      etiqueta: etiquetaBase
+    });
+
+    try {
+      for (let i = 0; i < itens.length; i += LOTE_UPLOAD) {
+        const lote = itens.slice(i, i + LOTE_UPLOAD);
+        const resultados = await Promise.all(
+          lote.map((item) => lerArquivoParaAnexo(item.file, item.pastaId, contrato.id))
+        );
+        const validos = resultados
+          .filter((r) => !r.ignoradoPorSerDiretorio)
+          .map((r) => r.anexo);
+
+        if (validos.length > 0) {
+          totalAnexadosAgora += validos.length;
+          anexosAcumulados = [...validos, ...anexosAcumulados];
+          onChangeContrato({
+            ...contrato,
+            pastasDigitais: pastasAtualizadas,
+            anexos: anexosAcumulados
+          });
+        }
+
+        setProgressoUpload({
+          ativo: true,
+          enviados: Math.min(i + lote.length, itens.length),
+          total: itens.length,
+          etiqueta: etiquetaBase
+        });
+      }
+
+      if (itens.length === 0 && pastasCriadasIds.length > 0) {
+        onChangeContrato({
+          ...contrato,
+          pastasDigitais: pastasAtualizadas
+        });
+      }
+
+      const pastaNome = breadcrumb[breadcrumb.length - 1].nome;
+      if (totalAnexadosAgora > 0 || pastasCriadasIds.length > 0) {
+        showToast(
+          pastasCriadasIds.length > 0
+            ? `${pastasCriadasIds.length} ${pastasCriadasIds.length === 1 ? 'pasta' : 'pastas'} e ${totalAnexadosAgora} ${totalAnexadosAgora === 1 ? 'arquivo importado' : 'arquivos importados'} em ${pastaNome}.`
+            : totalAnexadosAgora === 1
+              ? `1 documento anexado em ${pastaNome}.`
+              : `${totalAnexadosAgora} documentos anexados em ${pastaNome}.`,
+          'success'
+        );
+      } else {
+        showToast(
+          'Nenhum arquivo válido encontrado. Para enviar pastas inteiras, use "Importar Pasta" ou arraste a pasta.',
+          'info'
+        );
+      }
+    } finally {
+      setProgressoUpload({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
+    }
+  };
+
   const processarArquivos = async (fileList: FileList | File[]) => {
     const arquivos = Array.from(fileList);
     if (arquivos.length === 0) return;
 
     const pastasTrabalho = [...pastas];
     const pastasCriadasIds: string[] = [];
-    const anexosLidos: AnexoArquivo[] = [];
+    const itensParaEnviar: Array<{ file: File; pastaId: string }> = [];
     let primeiraPastaCriadaId: string | null = null;
 
     for (const file of arquivos) {
@@ -420,43 +524,23 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
         pastaDestino = cursor;
       }
 
-      const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, pastaDestino, contrato.id);
-      if (!ignoradoPorSerDiretorio) {
-        anexosLidos.push(anexo);
+      if (file.size > 0 || file.type !== '') {
+        itensParaEnviar.push({ file, pastaId: pastaDestino });
       }
     }
 
-    if (anexosLidos.length === 0 && pastasCriadasIds.length === 0) {
+    if (itensParaEnviar.length === 0 && pastasCriadasIds.length === 0) {
       showToast('Nenhum arquivo válido encontrado. Para enviar pastas inteiras, use "Importar Pasta" ou arraste a pasta.', 'info');
       return;
     }
 
-    onChangeContrato({
-      ...contrato,
-      pastasDigitais: pastasTrabalho,
-      anexos: [...anexosLidos, ...contrato.anexos]
+    await enviarEmLotes({
+      itens: itensParaEnviar,
+      pastasAtualizadas: pastasTrabalho,
+      pastasCriadasIds,
+      primeiraPastaAbrir: primeiraPastaCriadaId,
+      etiquetaBase: pastasCriadasIds.length > 0 ? 'Importando pasta para o servidor' : 'Enviando documentos'
     });
-
-    if (pastasCriadasIds.length > 0) {
-      setExpandidas((prev) => {
-        const next = { ...prev, [diretorioAtivoId]: true };
-        for (const id of pastasCriadasIds) next[id] = true;
-        return next;
-      });
-      if (primeiraPastaCriadaId) {
-        setPastaAtualId(primeiraPastaCriadaId);
-      }
-    }
-
-    const pastaNome = breadcrumb[breadcrumb.length - 1].nome;
-    showToast(
-      pastasCriadasIds.length > 0
-        ? `${pastasCriadasIds.length} ${pastasCriadasIds.length === 1 ? 'pasta' : 'pastas'} e ${anexosLidos.length} ${anexosLidos.length === 1 ? 'arquivo importado' : 'arquivos importados'} em ${pastaNome}.`
-        : anexosLidos.length === 1
-          ? `"${anexosLidos[0].nome}" anexado em ${pastaNome}.`
-          : `${anexosLidos.length} documentos anexados em ${pastaNome}.`,
-      'success'
-    );
   };
 
   const processarDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -479,17 +563,21 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
 
     const pastasTrabalho = [...pastas];
     const pastasImportadasIds: string[] = [];
-    const novosAnexos: AnexoArquivo[] = [];
+    const itensParaEnviar: Array<{ file: File; pastaId: string }> = [];
     let primeiroDiretorioRaizDrop: string | null = null;
+
+    setProgressoUpload({
+      ativo: true,
+      enviados: 0,
+      total: 0,
+      etiqueta: 'Lendo estrutura da pasta arrastada...'
+    });
 
     const percorrerEntry = async (entry: FileSystemEntry, parentId: string, ehRaizDrop: boolean) => {
       if (entry.isFile) {
         const file = await lerArquivoDeEntry(entry as FileSystemFileEntry);
-        if (file) {
-          const { anexo, ignoradoPorSerDiretorio } = await lerArquivoParaAnexo(file, parentId, contrato.id);
-          if (!ignoradoPorSerDiretorio) {
-            novosAnexos.push(anexo);
-          }
+        if (file && (file.size > 0 || file.type !== '')) {
+          itensParaEnviar.push({ file, pastaId: parentId });
         }
         return;
       }
@@ -509,38 +597,30 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       }
     };
 
-    for (const entry of entries) {
-      await percorrerEntry(entry, diretorioAtivoId, true);
+    try {
+      for (const entry of entries) {
+        await percorrerEntry(entry, diretorioAtivoId, true);
+      }
+    } catch (err) {
+      console.error('[PastaDigital] Erro ao ler pasta arrastada:', err);
+      setProgressoUpload({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
+      showToast('Não foi possível ler os arquivos da pasta arrastada.', 'error');
+      return;
     }
 
-    if (pastasImportadasIds.length === 0 && novosAnexos.length === 0) {
+    if (pastasImportadasIds.length === 0 && itensParaEnviar.length === 0) {
+      setProgressoUpload({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
       showToast('Nenhum arquivo encontrado nos itens arrastados.', 'info');
       return;
     }
 
-    onChangeContrato({
-      ...contrato,
-      pastasDigitais: pastasTrabalho,
-      anexos: [...novosAnexos, ...contrato.anexos]
+    await enviarEmLotes({
+      itens: itensParaEnviar,
+      pastasAtualizadas: pastasTrabalho,
+      pastasCriadasIds: pastasImportadasIds,
+      primeiraPastaAbrir: primeiroDiretorioRaizDrop,
+      etiquetaBase: pastasImportadasIds.length > 0 ? 'Importando pasta para o servidor' : 'Enviando documentos'
     });
-
-    if (pastasImportadasIds.length > 0) {
-      setExpandidas((prev) => {
-        const next = { ...prev, [diretorioAtivoId]: true };
-        for (const id of pastasImportadasIds) next[id] = true;
-        return next;
-      });
-      if (primeiroDiretorioRaizDrop) {
-        setPastaAtualId(primeiroDiretorioRaizDrop);
-      }
-    }
-
-    showToast(
-      pastasImportadasIds.length > 0
-        ? `${pastasImportadasIds.length} ${pastasImportadasIds.length === 1 ? 'diretório' : 'diretórios'} e ${novosAnexos.length} ${novosAnexos.length === 1 ? 'arquivo importado' : 'arquivos importados'}!`
-        : `${novosAnexos.length} ${novosAnexos.length === 1 ? 'arquivo anexado' : 'arquivos anexados'}!`,
-      'success'
-    );
   };
 
   const handleMoverArquivo = (anexoId: string, destinoPastaId: string) => {
@@ -709,6 +789,31 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
           </label>
         </div>
       </div>
+
+      {/* Barra de progresso de upload em lote */}
+      {progressoUpload.ativo && (
+        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5 animate-fade-in">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
+            <span>{progressoUpload.etiqueta}</span>
+            <span className="tabular-nums">
+              {progressoUpload.total > 0
+                ? `Enviando ${progressoUpload.enviados} de ${progressoUpload.total} ${progressoUpload.total === 1 ? 'arquivo' : 'arquivos'}...`
+                : 'Preparando arquivos...'}
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-amber-200/70 dark:bg-amber-900/50 overflow-hidden">
+            <div
+              className="h-full bg-[#B91C1C] transition-all duration-200"
+              style={{
+                width:
+                  progressoUpload.total > 0
+                    ? `${Math.max(8, Math.round((progressoUpload.enviados / progressoUpload.total) * 100))}%`
+                    : '25%'
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Formulário inline de Nova Pasta */}
       {criandoPasta && (

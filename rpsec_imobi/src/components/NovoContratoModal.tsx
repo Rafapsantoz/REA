@@ -15,6 +15,7 @@ interface PessoaJuridicaFormState {
   im: string;
   cep: string;
   endereco: string;
+  numero: string;
   complemento: string;
   bairro: string;
   cidade: string;
@@ -30,6 +31,7 @@ const EMPTY_PJ_FORM: PessoaJuridicaFormState = {
   im: '',
   cep: '',
   endereco: '',
+  numero: '',
   complemento: '',
   bairro: '',
   cidade: '',
@@ -145,22 +147,34 @@ const CamposPessoaJuridica: React.FC<CamposPessoaJuridicaProps> = ({
         <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Endereço</label>
         <input
           type="text"
-          placeholder="Rua ou avenida, número"
+          placeholder="Rua, avenida, alameda..."
           value={dados.endereco}
           onChange={(e) => onChange({ endereco: e.target.value })}
           className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
         />
       </div>
 
-      <div>
-        <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Complemento</label>
-        <input
-          type="text"
-          placeholder="Sala, bloco, galpão, conjunto..."
-          value={dados.complemento}
-          onChange={(e) => onChange({ complemento: e.target.value })}
-          className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
-        />
+      <div className="grid grid-cols-3 gap-2">
+        <div>
+          <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Nº</label>
+          <input
+            type="text"
+            placeholder="Nº"
+            value={dados.numero}
+            onChange={(e) => onChange({ numero: e.target.value })}
+            className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+          />
+        </div>
+        <div className="col-span-2">
+          <label className="text-xs font-medium text-[#525866] dark:text-slate-400 block mb-1">Complemento</label>
+          <input
+            type="text"
+            placeholder="Sala, bloco, galpão..."
+            value={dados.complemento}
+            onChange={(e) => onChange({ complemento: e.target.value })}
+            className={`${baseClass} border-[#E2DFD7] dark:border-[#252B37]`}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -292,6 +306,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
   const [imovelCep, setImovelCep] = useState('');
   const [buscandoCepImovel, setBuscandoCepImovel] = useState(false);
   const [imovelEndereco, setImovelEndereco] = useState('');
+  const [imovelNumero, setImovelNumero] = useState('');
   const [imovelComplemento, setImovelComplemento] = useState('');
   const [imovelBairro, setImovelBairro] = useState('');
   const [imovelCidade, setImovelCidade] = useState('Mococa/SP');
@@ -478,6 +493,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
       imovelId: imovelId,
       imovelCep,
       imovelEndereco: imovelEndereco,
+      imovelNumero: imovelNumero.trim() || undefined,
       imovelComplemento: imovelComplemento.trim() || undefined,
       imovelBairro: imovelBairro,
       imovelCidade: imovelCidade,
@@ -848,7 +864,7 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums focus:border-[#B91C1C] outline-none"
               />
             </div>
-            <div className="sm:col-span-4">
+            <div className="sm:col-span-3">
               <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">
                 Endereço do imóvel
               </label>
@@ -856,8 +872,20 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                 type="text"
                 value={imovelEndereco}
                 onChange={(e) => setImovelEndereco(e.target.value)}
-                placeholder="Ex.: Rua Santos Dumont, 410"
+                placeholder="Ex.: Rua Santos Dumont"
                 className="w-full text-sm px-3 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none"
+              />
+            </div>
+            <div className="sm:col-span-1">
+              <label className="text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 block mb-1.5">
+                Nº
+              </label>
+              <input
+                type="text"
+                value={imovelNumero}
+                onChange={(e) => setImovelNumero(e.target.value)}
+                placeholder="410"
+                className="w-full text-sm px-2.5 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums focus:border-[#B91C1C] outline-none"
               />
             </div>
             <div className="sm:col-span-2">

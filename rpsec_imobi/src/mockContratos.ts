@@ -585,7 +585,10 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   const tiposAtivos = obterTiposGarantiaAtivos(c);
   const temSeguroFianca = tiposAtivos.includes('seguro_fianca');
   const precisaNotaPromissoria = exigeNotaPromissoria(c);
-  const total = 17 + (temSeguroFianca ? 1 : 0) + (precisaNotaPromissoria ? 1 : 0);
+  const total = 18 + (temSeguroFianca ? 1 : 0) + (precisaNotaPromissoria ? 1 : 0);
+
+  // Fotos do imóvel (site)
+  if (c.fotosImovelSite) concluidos++; else pendencias.push("Fotos do imóvel (site)");
 
   // 1. Doc Locador
   if (c.docLocador) concluidos++; else pendencias.push("Doc. do Locador/Proprietário");
