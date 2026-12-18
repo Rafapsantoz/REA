@@ -644,13 +644,29 @@ export async function excluirCorretorSupabase(id: string): Promise<void> {
   if (error) throw error;
 }
 
+const filasEscrita = new Map<string, Promise<void>>();
+
+function enfileirarEscrita(chave: string, tarefa: () => Promise<void>): Promise<void> {
+  const anterior = filasEscrita.get(chave) ?? Promise.resolve();
+  const proxima = anterior.catch(() => undefined).then(tarefa);
+  const cleanup = proxima.finally(() => {
+    if (filasEscrita.get(chave) === cleanup) {
+      filasEscrita.delete(chave);
+    }
+  });
+  filasEscrita.set(chave, cleanup);
+  return proxima;
+}
+
 export async function salvarContratoSupabase(contrato: ContratoLocacaoCompleto): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('contratos').upsert({
-    ...mapContratoToRow(contrato),
-    updated_at: new Date().toISOString()
+  return enfileirarEscrita(`contrato:${contrato.id}`, async () => {
+    const { error } = await supabase!.from('contratos').upsert({
+      ...mapContratoToRow(contrato),
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
   });
-  if (error) throw error;
 }
 
 export async function excluirContratoSupabase(id: string): Promise<void> {
@@ -665,11 +681,13 @@ export async function excluirContratoSupabase(id: string): Promise<void> {
 
 export async function salvarPastaArquivoSupabase(pasta: PastaArquivoContrato): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.from('pastas_arquivo_contratos').upsert({
-    ...mapPastaArquivoToRow(pasta),
-    updated_at: new Date().toISOString()
+  return enfileirarEscrita(`pasta:${pasta.id}`, async () => {
+    const { error } = await supabase!.from('pastas_arquivo_contratos').upsert({
+      ...mapPastaArquivoToRow(pasta),
+      updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
   });
-  if (error) throw error;
 }
 
 export async function excluirPastaArquivoSupabase(id: string): Promise<void> {

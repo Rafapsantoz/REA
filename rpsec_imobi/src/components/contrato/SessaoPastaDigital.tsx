@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -92,30 +92,41 @@ async function lerArquivoParaAnexo(
     dataUpload: new Date().toLocaleDateString('pt-BR')
   };
 
-  if (isSupabaseConfigured && supabase && file.size > 0 && file.size <= MAX_STORAGE_BYTES) {
-    try {
-      const nomeSeguro = sanitizarNomeArquivoStorage(file.name);
-      const caminho = `${contratoId}/${anexoId}_${nomeSeguro}`;
-      const { error: uploadError } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .upload(caminho, file, {
-          contentType: file.type || 'application/octet-stream',
-          upsert: true
-        });
+  if (file.size > MAX_STORAGE_BYTES) {
+    return {
+      anexo: {
+        ...base,
+        erroUpload: `Arquivo acima do limite de 20 MB (${formatarTamanhoArquivo(file.size)})`
+      } as AnexoArquivo & { erroUpload?: string }
+    };
+  }
 
-      if (!uploadError) {
-        const { data: pubData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(caminho);
-        return {
-          anexo: {
-            ...base,
-            storagePath: caminho,
-            url: pubData.publicUrl
-          }
-        };
+  if (isSupabaseConfigured && supabase && file.size > 0 && file.size <= MAX_STORAGE_BYTES) {
+    const nomeSeguro = sanitizarNomeArquivoStorage(file.name);
+    const caminho = `${contratoId}/${anexoId}_${nomeSeguro}`;
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      try {
+        const { error: uploadError } = await supabase.storage
+          .from(STORAGE_BUCKET)
+          .upload(caminho, file, {
+            contentType: file.type || 'application/octet-stream',
+            upsert: true
+          });
+
+        if (!uploadError) {
+          const { data: pubData } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(caminho);
+          return {
+            anexo: {
+              ...base,
+              storagePath: caminho,
+              url: pubData.publicUrl
+            }
+          };
+        }
+        console.warn(`Tentativa ${tentativa} falhou no Supabase Storage:`, uploadError.message);
+      } catch (err) {
+        console.warn(`Erro na tentativa ${tentativa} para Supabase Storage:`, err);
       }
-      console.warn('Falha no upload para Supabase Storage, usando fallback:', uploadError.message);
-    } catch (err) {
-      console.warn('Erro ao enviar para Supabase Storage:', err);
     }
   }
 
@@ -191,6 +202,10 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
   initialFolderId
 }: SessaoPastaDigitalProps<T>) {
   const { showToast } = useToast();
+  const contratoRef = useRef(contrato);
+  contratoRef.current = contrato;
+  const onChangeRef = useRef(onChangeContrato);
+  onChangeRef.current = onChangeContrato;
   const pastas = useMemo(() => contrato.pastasDigitais || [], [contrato.pastasDigitais]);
   const pastaIdsExistentes = useMemo(() => new Set(pastas.map((p) => p.id)), [pastas]);
 
@@ -423,15 +438,16 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
         setPastaAtualId(primeiraPastaAbrir);
       }
       if (itens.length > 0) {
-        onChangeContrato({
-          ...contrato,
+        onChangeRef.current({
+          ...contratoRef.current,
           pastasDigitais: pastasAtualizadas
         });
       }
     }
 
-    let anexosAcumulados = [...contrato.anexos];
+    let anexosAcumulados = [...contratoRef.current.anexos];
     let totalAnexadosAgora = 0;
+    let totalAcimaLimite = 0;
 
     setProgressoUpload({
       ativo: true,
@@ -444,17 +460,26 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       for (let i = 0; i < itens.length; i += LOTE_UPLOAD) {
         const lote = itens.slice(i, i + LOTE_UPLOAD);
         const resultados = await Promise.all(
-          lote.map((item) => lerArquivoParaAnexo(item.file, item.pastaId, contrato.id))
+          lote.map((item) => lerArquivoParaAnexo(item.file, item.pastaId, contratoRef.current.id))
         );
         const validos = resultados
           .filter((r) => !r.ignoradoPorSerDiretorio)
-          .map((r) => r.anexo);
+          .map((r) => r.anexo as AnexoArquivo & { erroUpload?: string });
 
-        if (validos.length > 0) {
-          totalAnexadosAgora += validos.length;
-          anexosAcumulados = [...validos, ...anexosAcumulados];
-          onChangeContrato({
-            ...contrato,
+        const aceitos: AnexoArquivo[] = [];
+        for (const item of validos) {
+          if (item.erroUpload) {
+            totalAcimaLimite++;
+          } else {
+            aceitos.push(item);
+          }
+        }
+
+        if (aceitos.length > 0) {
+          totalAnexadosAgora += aceitos.length;
+          anexosAcumulados = [...aceitos, ...anexosAcumulados];
+          onChangeRef.current({
+            ...contratoRef.current,
             pastasDigitais: pastasAtualizadas,
             anexos: anexosAcumulados
           });
@@ -469,10 +494,17 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       }
 
       if (itens.length === 0 && pastasCriadasIds.length > 0) {
-        onChangeContrato({
-          ...contrato,
+        onChangeRef.current({
+          ...contratoRef.current,
           pastasDigitais: pastasAtualizadas
         });
+      }
+
+      if (totalAcimaLimite > 0) {
+        showToast(
+          `${totalAcimaLimite} ${totalAcimaLimite === 1 ? 'arquivo excedeu' : 'arquivos excederam'} o limite de 20 MB e não puderam ser enviados.`,
+          'error'
+        );
       }
 
       const pastaNome = breadcrumb[breadcrumb.length - 1].nome;
@@ -524,7 +556,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
         pastaDestino = cursor;
       }
 
-      if (file.size > 0 || file.type !== '') {
+      if (file.size > 0 || file.type !== '' || file.name.includes('.')) {
         itensParaEnviar.push({ file, pastaId: pastaDestino });
       }
     }
@@ -576,7 +608,7 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     const percorrerEntry = async (entry: FileSystemEntry, parentId: string, ehRaizDrop: boolean) => {
       if (entry.isFile) {
         const file = await lerArquivoDeEntry(entry as FileSystemFileEntry);
-        if (file && (file.size > 0 || file.type !== '')) {
+        if (file && (file.size > 0 || file.type !== '' || file.name.includes('.'))) {
           itensParaEnviar.push({ file, pastaId: parentId });
         }
         return;
@@ -705,7 +737,27 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
 
   return (
     <div
-      className="space-y-4"
+      className={`space-y-4 rounded-xl transition-colors ${
+        arrastando ? 'ring-2 ring-[#B91C1C]/40 bg-rose-50/20 dark:bg-rose-950/10 p-1 -m-1' : ''
+      }`}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setArrastando(true);
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        if (!arrastando) setArrastando(true);
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          setArrastando(false);
+        }
+      }}
+      onDrop={processarDrop}
       onPaste={(e) => {
         if (e.clipboardData?.files && e.clipboardData.files.length > 0) {
           e.preventDefault();
@@ -878,26 +930,8 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
           {renderArvore(ROOT_FOLDER_ID, 1)}
         </div>
 
-        {/* Coluna Direita: Conteúdo da Pasta Atual + Drag & Drop recursivo de Pastas e Arquivos */}
+        {/* Coluna Direita: Conteúdo da Pasta Atual */}
         <div
-          onDragEnter={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setArrastando(true);
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-            if (!arrastando) setArrastando(true);
-          }}
-          onDragLeave={(e) => {
-            e.preventDefault();
-            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-              setArrastando(false);
-            }
-          }}
-          onDrop={processarDrop}
           className={`md:col-span-8 bg-slate-50 dark:bg-slate-950 border rounded-xl p-4 space-y-3 min-h-[300px] transition-colors ${
             arrastando
               ? 'border-[#B91C1C] ring-2 ring-[#B91C1C]/30 bg-rose-50/40 dark:bg-rose-950/20'
