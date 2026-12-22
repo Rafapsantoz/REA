@@ -835,8 +835,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         </label>
                         <input
                           type="text"
-                          maxLength={12}
-                          placeholder="00.000.000-0"
+                          maxLength={20}
+                          placeholder="RG / CIN (qualquer UF)"
                           value={det.rg || ''}
                           onChange={(e) => atualizarDetalheGarantia(op.id, { rg: maskRg(e.target.value) })}
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -1040,8 +1040,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           />
                           <input
                             type="text"
-                            maxLength={12}
-                            placeholder="RG do Cônjuge"
+                            maxLength={20}
+                            placeholder="RG / CIN do Cônjuge"
                             value={det.conjuge?.rg || ''}
                             onChange={(e) => {
                               const atualConj: ConjugeDados = det.conjuge || { nome: '', cpf: '', mesmoEnderecoTitular: true };

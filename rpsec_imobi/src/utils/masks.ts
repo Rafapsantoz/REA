@@ -21,23 +21,15 @@ export function maskCnpj(value: string): string {
   return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
 }
 
+/**
+ * RG varia conforme a UF emissora (ex.: SP 00.000.000-X, MG MG-00.000.000, RS 10 dígitos, DF 7 dígitos).
+ * Mantém letras, números e separadores padrão sem impor máscara fixa de um único estado.
+ */
 export function maskRg(value: string): string {
-  const clean = value.toUpperCase().replace(/[^0-9X]/g, '');
-  let normalized = '';
-  for (const ch of clean) {
-    if (normalized.length < 8) {
-      if (/\d/.test(ch)) normalized += ch;
-    } else if (normalized.length === 8) {
-      if (/[\dX]/.test(ch)) normalized += ch;
-    } else {
-      break;
-    }
-  }
-
-  if (normalized.length <= 2) return normalized;
-  if (normalized.length <= 5) return `${normalized.slice(0, 2)}.${normalized.slice(2)}`;
-  if (normalized.length <= 8) return `${normalized.slice(0, 2)}.${normalized.slice(2, 5)}.${normalized.slice(5)}`;
-  return `${normalized.slice(0, 2)}.${normalized.slice(2, 5)}.${normalized.slice(5, 8)}-${normalized.slice(8)}`;
+  return value
+    .toUpperCase()
+    .replace(/[^0-9A-Z.\-/\s]/g, '')
+    .slice(0, 20);
 }
 
 export function maskTelefone(value: string): string {

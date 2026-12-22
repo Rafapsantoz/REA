@@ -468,8 +468,8 @@ export const NovoCorretorModal: React.FC<NovoCorretorModalProps> = ({
                 </label>
                 <input
                   type="text"
-                  maxLength={12}
-                  placeholder="00.000.000-0"
+                  maxLength={20}
+                  placeholder="RG / CIN (qualquer UF)"
                   value={rg}
                   onChange={(e) => setRg(maskRg(e.target.value))}
                   className="w-full text-sm px-3.5 py-2.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white focus:border-[#B91C1C] outline-none transition-colors tabular-nums"

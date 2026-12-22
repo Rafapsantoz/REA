@@ -692,8 +692,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   />
                   <input
                     type="text"
-                    maxLength={12}
-                    placeholder="RG"
+                    maxLength={20}
+                    placeholder="RG / CIN"
                     value={s.rg || ''}
                     onChange={(e) => atualizarSocio(parte, s.id, { rg: maskRg(e.target.value) })}
                     className="text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -1004,8 +1004,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">RG</label>
                   <input
                     type="text"
-                    maxLength={12}
-                    placeholder="00.000.000-0"
+                    maxLength={20}
+                    placeholder="RG / CIN (qualquer UF)"
                     value={contrato.locatario.rg}
                     onChange={(e) => atualizarLocatario({ rg: maskRg(e.target.value) })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -1173,8 +1173,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     />
                     <input
                       type="text"
-                      maxLength={12}
-                      placeholder="RG do Cônjuge"
+                      maxLength={20}
+                      placeholder="RG / CIN do Cônjuge"
                       value={contrato.locatario.conjuge?.rg || ''}
                       onChange={(e) => atualizarConjugeLocatario({ rg: maskRg(e.target.value) })}
                       className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/80 tabular-nums"
@@ -1641,8 +1641,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">RG</label>
                   <input
                     type="text"
-                    maxLength={12}
-                    placeholder="00.000.000-0"
+                    maxLength={20}
+                    placeholder="RG / CIN (qualquer UF)"
                     value={contrato.locador.rg}
                     onChange={(e) => atualizarLocador({ rg: maskRg(e.target.value) })}
                     className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -1813,8 +1813,8 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
                     />
                     <input
                       type="text"
-                      maxLength={12}
-                      placeholder="RG"
+                      maxLength={20}
+                      placeholder="RG / CIN"
                       value={contrato.locador.conjuge.rg || ''}
                       onChange={(e) => atualizarConjugeLocador({ rg: maskRg(e.target.value) })}
                       className="text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/80 tabular-nums"

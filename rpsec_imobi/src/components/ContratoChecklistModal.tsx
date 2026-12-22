@@ -677,8 +677,8 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                           />
                           <input
                             type="text"
-                            maxLength={12}
-                            placeholder="RG"
+                            maxLength={20}
+                            placeholder="RG / CIN"
                             value={novoMoradorRg}
                             onChange={(e) => setNovoMoradorRg(maskRg(e.target.value))}
                             className="text-xs p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums self-start"
