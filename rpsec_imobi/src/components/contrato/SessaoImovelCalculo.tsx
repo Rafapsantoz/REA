@@ -319,8 +319,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
-          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+          <div className="flex flex-col justify-between gap-1">
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
               Aluguel base (R$)
             </label>
@@ -331,8 +331,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
-            <div className="min-h-[22px] flex items-center justify-between gap-1">
+          <div className="flex flex-col justify-between gap-1">
+            <div className="min-h-[22px] flex items-center justify-between gap-2">
               <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 Condomínio (R$)
               </label>
@@ -355,8 +355,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
-            <div className="min-h-[22px] flex items-center justify-between gap-1">
+          <div className="flex flex-col justify-between gap-1">
+            <div className="min-h-[22px] flex items-center justify-between gap-2">
               <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 IPTU (R$)
               </label>
@@ -378,66 +378,77 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               }`}
             />
           </div>
+        </div>
 
-          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
-            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              Valor diversos (R$)
-            </label>
-            <MoedaInput
-              value={novoValorDiversos}
-              onChangeValue={(val) => setNovoValorDiversos(val)}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
-            />
+        {/* Retângulo composto: Valor diversos + Descrição + Adicionar */}
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              Valor diversos / Lançar débito na composição
+            </span>
+            <button
+              type="button"
+              onClick={handleAdicionarItemDiverso}
+              className="px-2.5 py-1 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Adicionar</span>
+            </button>
           </div>
 
-          <div className="sm:col-span-4 flex flex-col justify-between gap-1 relative">
-            <div className="min-h-[22px] flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span className="whitespace-nowrap">Descrição</span>
-              <button
-                type="button"
-                onClick={handleAdicionarItemDiverso}
-                className="px-2 py-0.5 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3 h-3" />
-                <span>Adicionar</span>
-              </button>
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div className="sm:col-span-4">
+              <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                Valor diversos (R$)
+              </label>
+              <MoedaInput
+                value={novoValorDiversos}
+                onChangeValue={(val) => setNovoValorDiversos(val)}
+                className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
+              />
             </div>
-            <input
-              type="text"
-              placeholder="Ex.: Taxa de lixo, água, multa..."
-              value={novaDescricaoDebito}
-              onFocus={() => setMostrarSugestoesDebito(true)}
-              onBlur={() => setTimeout(() => setMostrarSugestoesDebito(false), 160)}
-              onChange={(e) => {
-                setNovaDescricaoDebito(e.target.value);
-                setMostrarSugestoesDebito(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdicionarItemDiverso();
-                }
-              }}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
-            />
-            {mostrarSugestoesDebito && sugestoesFiltradas.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-40 overflow-y-auto py-1">
-                {sugestoesFiltradas.map((sug) => (
-                  <button
-                    key={sug.id}
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setNovaDescricaoDebito(sug.descricao);
-                      setMostrarSugestoesDebito(false);
-                    }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  >
-                    {sug.descricao}
-                  </button>
-                ))}
-              </div>
-            )}
+
+            <div className="sm:col-span-8 relative">
+              <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                Descrição
+              </label>
+              <input
+                type="text"
+                placeholder="Ex.: Taxa de lixo, água, multa..."
+                value={novaDescricaoDebito}
+                onFocus={() => setMostrarSugestoesDebito(true)}
+                onBlur={() => setTimeout(() => setMostrarSugestoesDebito(false), 160)}
+                onChange={(e) => {
+                  setNovaDescricaoDebito(e.target.value);
+                  setMostrarSugestoesDebito(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAdicionarItemDiverso();
+                  }
+                }}
+                className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+              />
+              {mostrarSugestoesDebito && sugestoesFiltradas.length > 0 && (
+                <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-40 overflow-y-auto py-1">
+                  {sugestoesFiltradas.map((sug) => (
+                    <button
+                      key={sug.id}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setNovaDescricaoDebito(sug.descricao);
+                        setMostrarSugestoesDebito(false);
+                      }}
+                      className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                    >
+                      {sug.descricao}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
