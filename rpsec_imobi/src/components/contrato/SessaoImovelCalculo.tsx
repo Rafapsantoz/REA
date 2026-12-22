@@ -5,6 +5,7 @@ import { calcularComposicaoAluguel } from '../../utils/comissoes';
 import { buscarEnderecoPorCep } from '../../utils/cep';
 import { maskCep, maskData } from '../../utils/masks';
 import { useToast } from '../Toast';
+import { MoedaInput } from '../MoedaInput';
 
 interface SessaoImovelCalculoProps {
   contrato: ContratoLocacaoCompleto;
@@ -272,13 +273,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
               Aluguel base (R$)
             </label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="0,00"
-              value={contrato.valores.aluguel ? contrato.valores.aluguel : ''}
-              onChange={(e) => atualizarValores({ aluguel: e.target.value === '' ? 0 : Number(e.target.value) })}
+            <MoedaInput
+              value={contrato.valores.aluguel}
+              onChangeValue={(val) => atualizarValores({ aluguel: val })}
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-bold tabular-nums"
             />
           </div>
@@ -287,13 +284,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor condomínio (R$)
             </label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="0,00"
-              value={contrato.valores.valorCondominio ? contrato.valores.valorCondominio : ''}
-              onChange={(e) => atualizarValores({ valorCondominio: e.target.value === '' ? 0 : Number(e.target.value) })}
+            <MoedaInput
+              value={contrato.valores.valorCondominio}
+              onChangeValue={(val) => atualizarValores({ valorCondominio: val })}
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
@@ -302,13 +295,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor IPTU (R$)
             </label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="0,00"
-              value={contrato.valores.valorIptu ? contrato.valores.valorIptu : ''}
-              onChange={(e) => atualizarValores({ valorIptu: e.target.value === '' ? 0 : Number(e.target.value) })}
+            <MoedaInput
+              value={contrato.valores.valorIptu}
+              onChangeValue={(val) => atualizarValores({ valorIptu: val })}
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
@@ -317,13 +306,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
               Valor diversos (R$)
             </label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="0,00"
-              value={contrato.valores.valorDiversos ? contrato.valores.valorDiversos : ''}
-              onChange={(e) => atualizarValores({ valorDiversos: e.target.value === '' ? 0 : Number(e.target.value) })}
+            <MoedaInput
+              value={contrato.valores.valorDiversos}
+              onChangeValue={(val) => atualizarValores({ valorDiversos: val })}
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
@@ -343,13 +328,9 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
                 {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
               </button>
             </div>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              placeholder="0,00"
-              value={contrato.valores.valorDebito ? contrato.valores.valorDebito : ''}
-              onChange={(e) => atualizarValores({ valorDebito: e.target.value === '' ? 0 : Number(e.target.value) })}
+            <MoedaInput
+              value={contrato.valores.valorDebito}
+              onChangeValue={(val) => atualizarValores({ valorDebito: val })}
               className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
@@ -389,27 +370,28 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
                 </div>
               </div>
             </div>
-            <input
-              type="number"
-              min={0}
-              max={(contrato.valores.taxaBoletoTipo || 'porcentagem') === 'porcentagem' ? 100 : undefined}
-              step="0.01"
-              placeholder="0"
-              value={
-                contrato.valores.taxaBoletoTipo === 'real'
-                  ? (contrato.valores.taxaBoletoValorFixo ? contrato.valores.taxaBoletoValorFixo : '')
-                  : (contrato.valores.taxaBoletoPorcentagem ? contrato.valores.taxaBoletoPorcentagem : '')
-              }
-              onChange={(e) => {
-                const val = e.target.value === '' ? 0 : Number(e.target.value);
-                if (contrato.valores.taxaBoletoTipo === 'real') {
-                  atualizarValores({ taxaBoletoValorFixo: val });
-                } else {
-                  atualizarValores({ taxaBoletoPorcentagem: val });
+            {contrato.valores.taxaBoletoTipo === 'real' ? (
+              <MoedaInput
+                value={contrato.valores.taxaBoletoValorFixo}
+                onChangeValue={(val) => atualizarValores({ taxaBoletoValorFixo: val })}
+                className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
+              />
+            ) : (
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                placeholder="0"
+                value={contrato.valores.taxaBoletoPorcentagem ? contrato.valores.taxaBoletoPorcentagem : ''}
+                onChange={(e) =>
+                  atualizarValores({
+                    taxaBoletoPorcentagem: e.target.value === '' ? 0 : Number(e.target.value)
+                  })
                 }
-              }}
-              className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
-            />
+                className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
+              />
+            )}
           </div>
 
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5">

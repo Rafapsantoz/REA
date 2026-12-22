@@ -36,6 +36,7 @@ import {
 } from '../../utils/garantias';
 import { gerarMensagemWhatsAppFiador, gerarMensagemWhatsAppTestemunhas } from '../../utils/whatsappFicha';
 import { useToast } from '../Toast';
+import { MoedaInput } from '../MoedaInput';
 
 interface SessaoChecklistOperacionalProps {
   contrato: ContratoLocacaoCompleto;
@@ -512,15 +513,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                       Valor da cotação (R$)
                     </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      placeholder="0,00"
-                      value={cot.valorCotacao ?? ''}
-                      onChange={(e) =>
+                    <MoedaInput
+                      value={cot.valorCotacao}
+                      onChangeValue={(val) =>
                         atualizarCotacao({
-                          valorCotacao: e.target.value === '' ? undefined : Number(e.target.value)
+                          valorCotacao: val > 0 ? val : undefined
                         })
                       }
                       className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -720,15 +717,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                           {op.labelValor}
                         </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          placeholder="0,00"
-                          value={valorExibido}
-                          onChange={(e) =>
+                        <MoedaInput
+                          value={typeof valorExibido === 'number' ? valorExibido : undefined}
+                          onChangeValue={(val) =>
                             atualizarDetalheGarantia(op.id, {
-                              valor: e.target.value === '' ? undefined : Number(e.target.value)
+                              valor: val > 0 ? val : undefined
                             })
                           }
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
@@ -801,15 +794,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                           Renda Estimada (R$)
                         </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          placeholder="0,00"
-                          value={det.rendaEstimada ?? ''}
-                          onChange={(e) =>
+                        <MoedaInput
+                          value={det.rendaEstimada}
+                          onChangeValue={(val) =>
                             atualizarDetalheGarantia(op.id, {
-                              rendaEstimada: e.target.value === '' ? undefined : Number(e.target.value)
+                              rendaEstimada: val > 0 ? val : undefined
                             })
                           }
                           className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -1383,15 +1372,11 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Valor da Nota Promissória ({nomeGarantidorTab(tipoPromissoriaAtual)}) (R$)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="0,00"
-                    value={notaAtual.valor ?? ''}
-                    onChange={(e) =>
+                  <MoedaInput
+                    value={notaAtual.valor}
+                    onChangeValue={(val) =>
                       atualizarNotaPromissoria(tipoPromissoriaAtual, {
-                        valor: e.target.value === '' ? undefined : Number(e.target.value)
+                        valor: val > 0 ? val : undefined
                       })
                     }
                     className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
@@ -1500,13 +1485,9 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Valor do seguro (R$)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  placeholder="0,00"
-                  value={checklist.seguroIncendioValor || ''}
-                  onChange={(e) => atualizarChecklist({ seguroIncendioValor: Number(e.target.value) || 0 })}
+                <MoedaInput
+                  value={checklist.seguroIncendioValor}
+                  onChangeValue={(val) => atualizarChecklist({ seguroIncendioValor: val })}
                   className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
                 />
               </div>

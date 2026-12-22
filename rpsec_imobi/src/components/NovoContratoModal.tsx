@@ -7,6 +7,7 @@ import { buscarEnderecoPorCep } from '../utils/cep';
 import { calcularComissaoCorretor, calcularComposicaoAluguel } from '../utils/comissoes';
 import { HistoricoCpfAlert } from './contrato/HistoricoCpfAlert';
 import { useToast } from './Toast';
+import { MoedaInput } from './MoedaInput';
 
 interface PessoaJuridicaFormState {
   razaoSocial: string;
@@ -1316,14 +1317,11 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-300 whitespace-nowrap">
                     Aluguel base (R$) *
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
+                  <MoedaInput
                     required
-                    placeholder="1200"
-                    value={aluguelValor ? aluguelValor : ''}
-                    onChange={(e) => setAluguelValor(e.target.value === '' ? 0 : Number(e.target.value))}
+                    placeholder="1.200,00"
+                    value={aluguelValor}
+                    onChangeValue={(val) => setAluguelValor(val)}
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums"
                   />
                 </div>
@@ -1331,13 +1329,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     Condomínio (R$)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valorCondominio ? valorCondominio : ''}
-                    onChange={(e) => setValorCondominio(e.target.value === '' ? 0 : Number(e.target.value))}
+                  <MoedaInput
+                    value={valorCondominio}
+                    onChangeValue={(val) => setValorCondominio(val)}
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
@@ -1345,13 +1339,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     IPTU (R$)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valorIptu ? valorIptu : ''}
-                    onChange={(e) => setValorIptu(e.target.value === '' ? 0 : Number(e.target.value))}
+                  <MoedaInput
+                    value={valorIptu}
+                    onChangeValue={(val) => setValorIptu(val)}
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
@@ -1359,13 +1349,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                   <label className="min-h-[24px] flex items-center text-xs font-medium text-[#525866] dark:text-slate-400 whitespace-nowrap">
                     Diversos (R$)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valorDiversos ? valorDiversos : ''}
-                    onChange={(e) => setValorDiversos(e.target.value === '' ? 0 : Number(e.target.value))}
+                  <MoedaInput
+                    value={valorDiversos}
+                    onChangeValue={(val) => setValorDiversos(val)}
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
@@ -1380,13 +1366,9 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                       {tipoDebito === 'acrescentar' ? '+ Somar' : '- Abater'}
                     </button>
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="0,00"
-                    value={valorDebito ? valorDebito : ''}
-                    onChange={(e) => setValorDebito(e.target.value === '' ? 0 : Number(e.target.value))}
+                  <MoedaInput
+                    value={valorDebito}
+                    onChangeValue={(val) => setValorDebito(val)}
                     className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
                   />
                 </div>
@@ -1418,24 +1400,26 @@ export const NovoContratoModal: React.FC<NovoContratoModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    max={taxaBoletoTipo === 'porcentagem' ? 100 : undefined}
-                    step="0.01"
-                    placeholder="0"
-                    value={
-                      taxaBoletoTipo === 'real'
-                        ? (taxaBoletoValorFixo ? taxaBoletoValorFixo : '')
-                        : (taxaBoletoPorcentagem ? taxaBoletoPorcentagem : '')
-                    }
-                    onChange={(e) => {
-                      const val = e.target.value === '' ? 0 : Number(e.target.value);
-                      if (taxaBoletoTipo === 'real') setTaxaBoletoValorFixo(val);
-                      else setTaxaBoletoPorcentagem(val);
-                    }}
-                    className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
-                  />
+                  {taxaBoletoTipo === 'real' ? (
+                    <MoedaInput
+                      value={taxaBoletoValorFixo}
+                      onChangeValue={(val) => setTaxaBoletoValorFixo(val)}
+                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                    />
+                  ) : (
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      placeholder="0"
+                      value={taxaBoletoPorcentagem ? taxaBoletoPorcentagem : ''}
+                      onChange={(e) =>
+                        setTaxaBoletoPorcentagem(e.target.value === '' ? 0 : Number(e.target.value))
+                      }
+                      className="w-full text-sm px-3 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white tabular-nums"
+                    />
+                  )}
                 </div>
                 <div className="flex flex-col justify-between gap-1">
                   <div className="min-h-[26px] flex items-center justify-between gap-2 text-xs text-[#525866] dark:text-slate-400">

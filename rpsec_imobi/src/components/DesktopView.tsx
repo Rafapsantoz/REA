@@ -187,7 +187,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
           </span>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-display text-2xl font-bold text-[#141619] dark:text-white tabular-nums whitespace-nowrap shrink-0">
-              R$ {receitaAtivaTotal.toLocaleString('pt-BR')}
+              R$ {receitaAtivaTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
             <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
               {contratosAtivos.length} {contratosAtivos.length === 1 ? 'contrato regular' : 'contratos regulares'}
@@ -201,7 +201,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
           </span>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-display text-2xl font-bold text-[#141619] dark:text-white tabular-nums whitespace-nowrap shrink-0">
-              R$ {caucaoTotalCustodia.toLocaleString('pt-BR')}
+              R$ {caucaoTotalCustodia.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
             <span className="text-xs text-[#525866] dark:text-slate-400 whitespace-nowrap">
               em contratos vigentes
@@ -565,7 +565,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
                       Aluguel mensal
                     </span>
                     <span className="font-display text-lg font-bold text-[#141619] dark:text-white">
-                      R$ {contrato.valores.aluguel.toLocaleString('pt-BR')}
+                      R$ {contrato.valores.aluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     <span className="text-xs text-[#525866] dark:text-slate-400 block">
                       Venc. dia {contrato.valores.vencimentoDia} · Repasse dia {contrato.valores.repasseDia}

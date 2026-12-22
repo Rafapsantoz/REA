@@ -410,7 +410,7 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
                     </span>
                   )}
                 </span>
-                <span className="tabular-nums"><strong className="text-[#141619] dark:text-slate-200">Aluguel:</strong> R$ {contrato.valores.aluguel.toLocaleString('pt-BR')}</span>
+                <span className="tabular-nums"><strong className="text-[#141619] dark:text-slate-200">Aluguel:</strong> R$ {contrato.valores.aluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 <span className="text-[#B91C1C] dark:text-red-400 font-medium">
                   <strong>Corretores:</strong> {contrato.corretoresResponsaveis?.length ? contrato.corretoresResponsaveis.join(', ') : contrato.corretorResponsavel || 'Nenhum vinculado'}
                 </span>

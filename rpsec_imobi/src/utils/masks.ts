@@ -85,3 +85,23 @@ export function checarEmail(value?: string): StatusChecagemCampo {
   const limpo = value.trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(limpo) ? 'valido' : 'invalido';
 }
+
+export function formatarMoedaBR(valor?: number | null): string {
+  if (valor === undefined || valor === null || Number.isNaN(valor)) return '';
+  return valor.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+export function aplicarMascaraMoedaInput(texto: string): { formatado: string; numero: number } {
+  const digits = texto.replace(/\D/g, '');
+  if (!digits) {
+    return { formatado: '', numero: 0 };
+  }
+  const numero = Number(digits) / 100;
+  return {
+    formatado: formatarMoedaBR(numero),
+    numero
+  };
+}

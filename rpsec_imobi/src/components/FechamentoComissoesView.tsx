@@ -39,6 +39,7 @@ import {
   SituacaoVisualComissao
 } from '../utils/comissoes';
 import { useToast } from './Toast';
+import { MoedaInput } from './MoedaInput';
 
 interface FechamentoComissoesViewProps {
   contratos: ContratoLocacaoCompleto[];
@@ -1048,14 +1049,10 @@ export const FechamentoComissoesView: React.FC<FechamentoComissoesViewProps> = (
               <label className="font-semibold text-[#525866] dark:text-slate-400 block mb-1">
                 Valor em reais *
               </label>
-              <input
-                type="number"
+              <MoedaInput
                 required
-                min="0.01"
-                step="0.01"
-                placeholder="0,00"
-                value={movValor}
-                onChange={(e) => setMovValor(e.target.value)}
+                value={movValor ? Number(movValor) : 0}
+                onChangeValue={(val) => setMovValor(val > 0 ? String(val) : '')}
                 className="w-full p-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] font-bold tabular-nums"
               />
             </div>

@@ -27,6 +27,7 @@ import {
 } from '../../types';
 import { brToIsoDate, isoToBrDate, maskData } from '../../utils/masks';
 import { obterTiposGarantiaAtivos } from '../../utils/garantias';
+import { MoedaInput } from '../MoedaInput';
 
 interface CampoDataCalendarioProps {
   label?: string;
@@ -466,15 +467,10 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
                     onChange={(e) => atualizarOrcamentoItem(orc.id, { descricao: e.target.value })}
                     className="sm:col-span-4 p-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
                   />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="Valor R$"
-                    value={orc.valor ? orc.valor : ''}
-                    onChange={(e) =>
-                      atualizarOrcamentoItem(orc.id, { valor: e.target.value === '' ? 0 : Number(e.target.value) })
-                    }
+                  <MoedaInput
+                    placeholder="0,00"
+                    value={orc.valor}
+                    onChangeValue={(val) => atualizarOrcamentoItem(orc.id, { valor: val })}
                     className="sm:col-span-2 p-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-right font-bold tabular-nums"
                   />
                   <label className="sm:col-span-1 flex items-center justify-end gap-1 cursor-pointer text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
@@ -906,14 +902,9 @@ export const SessaoEncerramento: React.FC<SessaoEncerramentoProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950">
               <span className="text-slate-500 block text-[10px]">Caução ou capitalização inicial (R$):</span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={valorCaucaoBase ? valorCaucaoBase : ''}
-                placeholder="0,00"
-                onChange={(e) => {
-                  const val = e.target.value === '' ? 0 : Number(e.target.value);
+              <MoedaInput
+                value={valorCaucaoBase}
+                onChangeValue={(val) => {
                   atualizarEncerramento({
                     reembolsoCaucaoValorInicial: val,
                     reembolsoCaucaoValorDevolvido: Math.max(0, val - valorReparos)
