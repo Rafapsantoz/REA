@@ -1188,6 +1188,20 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                           />
                         </div>
                       </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                          Discriminação do bem do garantidor
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="Descreva os detalhes do imóvel ou bem dado em garantia (metragem, confrontações, cartório, registro...)"
+                          value={det.discriminacaoBemGarantidor || ''}
+                          onChange={(e) =>
+                            atualizarDetalheGarantia(op.id, { discriminacaoBemGarantidor: e.target.value })
+                          }
+                          className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 resize-none"
+                        />
+                      </div>
                     </div>
 
                     {/* Cópias dos Documentos & Comprovações de Renda do Fiador */}

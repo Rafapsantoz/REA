@@ -164,6 +164,7 @@ export interface GarantidorDetalhe {
   comprovacaoRendaIrpfAmbos?: boolean;
   imovelGarantiaEndereco?: string;
   matriculaOuReferencia?: string;
+  discriminacaoBemGarantidor?: string;
   somarNoAluguel?: boolean;
   conferido: boolean;
   obs: string;
