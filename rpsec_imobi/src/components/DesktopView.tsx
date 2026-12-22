@@ -78,7 +78,7 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
     });
   };
 
-  const [statusFilter, setStatusFilter] = useState<'todos' | 'pendente_abertura' | 'pendente_fechamento' | 'ativo' | 'encerrado'>('todos');
+  const [statusFilter, setStatusFilter] = useState<'pendente' | 'ativo' | 'encerrado' | 'todos'>('pendente');
   const [comissaoFilter, setComissaoFilter] = useState<'todas' | 'pendente' | 'paga'>('todas');
   const [busca, setBusca] = useState('');
 
@@ -106,6 +106,9 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
   // Métricas & Contadores
   const contratosPendentesAbertura = contratos.filter(c => c.status === 'pendente' && c.processoAtivo !== 'encerramento');
   const contratosPendentesFechamento = contratos.filter(c => c.processoAtivo === 'encerramento' && c.status !== 'encerrado');
+  const contratosPendentes = contratos.filter(
+    c => c.status === 'pendente' || (c.processoAtivo === 'encerramento' && c.status !== 'encerrado')
+  );
   const contratosAtivos = contratos.filter(c => c.status === 'ativo' && c.processoAtivo !== 'encerramento');
   const contratosEncerrados = contratos.filter(c => c.status === 'encerrado');
   const contratosComComissaoPendente = contratos.filter(c => contratoTemComissaoPendente(c));
@@ -113,13 +116,11 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
 
   const receitaAtivaTotal = contratosAtivos.reduce((acc, c) => acc + c.valores.aluguel, 0);
   const caucaoTotalCustodia = contratosAtivos.reduce((acc, c) => acc + (c.valores.caucaoValor || 0), 0);
-  const totalPendencias = contratosPendentesAbertura.length + contratosPendentesFechamento.length;
+  const totalPendencias = contratosPendentes.length;
 
   const contratosFiltrados = contratos.filter(c => {
-    if (statusFilter === 'pendente_abertura') {
-      if (!(c.status === 'pendente' && c.processoAtivo !== 'encerramento')) return false;
-    } else if (statusFilter === 'pendente_fechamento') {
-      if (!(c.processoAtivo === 'encerramento' && c.status !== 'encerrado')) return false;
+    if (statusFilter === 'pendente') {
+      if (!(c.status === 'pendente' || (c.processoAtivo === 'encerramento' && c.status !== 'encerrado'))) return false;
     } else if (statusFilter === 'ativo') {
       if (!(c.status === 'ativo' && c.processoAtivo !== 'encerramento')) return false;
     } else if (statusFilter === 'encerrado') {
@@ -139,6 +140,21 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
     }
     return true;
   });
+
+  if (contratoSelecionado) {
+    return (
+      <ContratoChecklistModal
+        contrato={contratoSelecionado}
+        initialTab={abaInicialModal}
+        corretores={corretores}
+        onClose={() => setContratoSelecionado(null)}
+        onUpdateContrato={(atualizado) => {
+          onUpdateContrato(atualizado);
+          setContratoSelecionado(atualizado);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -235,45 +251,16 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
           <button
             type="button"
             role="tab"
-            aria-selected={statusFilter === 'todos'}
-            onClick={() => setStatusFilter('todos')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
-              statusFilter === 'todos'
-                ? 'bg-[#141619] dark:bg-white text-white dark:text-[#141619]'
-                : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white border border-[#E2DFD7] dark:border-[#252B37]'
-            }`}
-          >
-            Todos ({contratos.length})
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === 'pendente_abertura'}
-            onClick={() => setStatusFilter('pendente_abertura')}
+            aria-selected={statusFilter === 'pendente'}
+            onClick={() => setStatusFilter('pendente')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
-              statusFilter === 'pendente_abertura'
+              statusFilter === 'pendente'
                 ? 'bg-amber-600 text-white'
                 : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-amber-800 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-[#E2DFD7] dark:border-[#252B37]'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Em abertura ({contratosPendentesAbertura.length})</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === 'pendente_fechamento'}
-            onClick={() => setStatusFilter('pendente_fechamento')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
-              statusFilter === 'pendente_fechamento'
-                ? 'bg-orange-600 text-white'
-                : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-orange-800 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-[#E2DFD7] dark:border-[#252B37]'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>Em rescisão ({contratosPendentesFechamento.length})</span>
+            <span>Pendentes ({contratosPendentes.length})</span>
           </button>
 
           <button
@@ -303,6 +290,20 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
             }`}
           >
             <span>Encerrados ({contratosEncerrados.length})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === 'todos'}
+            onClick={() => setStatusFilter('todos')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+              statusFilter === 'todos'
+                ? 'bg-[#141619] dark:bg-white text-white dark:text-[#141619]'
+                : 'bg-[#F7F6F2] dark:bg-[#0D1014] text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white border border-[#E2DFD7] dark:border-[#252B37]'
+            }`}
+          >
+            Todos ({contratos.length})
           </button>
         </div>
 
@@ -649,19 +650,6 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
           })
         )}
       </div>
-
-      {contratoSelecionado && (
-        <ContratoChecklistModal
-          contrato={contratoSelecionado}
-          initialTab={abaInicialModal}
-          corretores={corretores}
-          onClose={() => setContratoSelecionado(null)}
-          onUpdateContrato={(atualizado) => {
-            onUpdateContrato(atualizado);
-            setContratoSelecionado(atualizado);
-          }}
-        />
-      )}
 
       {modalNovoAberto && (
         <NovoContratoModal

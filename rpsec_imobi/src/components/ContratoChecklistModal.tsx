@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, 
+  ArrowLeft, 
   CheckCircle2, 
   AlertTriangle, 
   FileText, 
@@ -108,16 +108,29 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
   const handleSalvar = () => {
     const { atualizado: comPasta, acabouDeCriarPasta } = garantirPastaArquivo(contrato);
     const atualizado = { ...comPasta };
+    const progAberturaAtual = calcularProgressoAbertura(atualizado);
+    let ativadoAgora = false;
+
     // Se estiver na aba de encerramento ou em processo ativo de encerramento (e não estiver arquivado/encerrado),
     // ao salvar ele passa a constar com status pendente de fechamento!
     if ((activeTab === 'encerramento' || contrato.processoAtivo === 'encerramento') && contrato.status !== 'encerrado') {
       atualizado.processoAtivo = 'encerramento';
       atualizado.status = 'pendente';
+    } else if (atualizado.status === 'pendente' && progAberturaAtual.estaAptoParaAtivar) {
+      atualizado.status = 'ativo';
+      atualizado.processoAtivo = 'abertura';
+      ativadoAgora = true;
     }
+
     setContrato(atualizado);
     onUpdateContrato(atualizado);
 
-    if (acabouDeCriarPasta) {
+    if (ativadoAgora) {
+      showToast(
+        `Contrato nº ${contrato.numeroOrdem} salvo e ativado automaticamente (100% da abertura concluída)!`,
+        'success'
+      );
+    } else if (acabouDeCriarPasta) {
       showToast(
         `Contrato nº ${contrato.numeroOrdem} salvo e pasta "Contrato #${contrato.numeroOrdem}" criada em Arquivo!`,
         'success'
@@ -257,26 +270,28 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
     }));
   };
 
-  // Fechar com ESC
+  // Rolar para o topo ao abrir o contrato em tela inteira
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [initialContrato.id]);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="checklist-modal-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0D1014]/75 backdrop-blur-xs flex justify-center p-2 sm:p-4 md:p-6 animate-fade-in"
-    >
+    <div className="space-y-4 animate-fade-in">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] hover:bg-[#EFECE6] dark:hover:bg-[#1C212B] text-xs sm:text-sm font-semibold text-[#141619] dark:text-slate-200 flex items-center gap-2 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
+          <span>Voltar para Contratos</span>
+        </button>
+      </div>
+
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden animate-scale-up"
+        role="region"
+        aria-labelledby="checklist-modal-title"
+        className="bg-white dark:bg-[#151921] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl w-full shadow-sm flex flex-col overflow-hidden"
       >
         {/* CABEÇALHO DO MODAL */}
         <div className="p-5 sm:p-6 bg-[#F7F6F2] dark:bg-[#0D1014] border-b border-[#E2DFD7] dark:border-[#252B37] flex flex-wrap items-center justify-between gap-4">
@@ -352,14 +367,6 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
             >
               <Save className="w-4 h-4 text-[#B91C1C] dark:text-red-400" />
               <span>Salvar alterações</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fechar janela"
-              className="p-2 text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-white rounded-lg hover:bg-[#EFECE6] dark:hover:bg-[#1C212B] transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -509,8 +516,8 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           </button>
         </div>
 
-        {/* CONTEÚDO PRINCIPAL COM SCROLL */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {/* CONTEÚDO PRINCIPAL */}
+        <div className="p-4 sm:p-6 space-y-6">
 
           {/* ========================================================= */}
           {/* ABA 1: PROCESSO DE ABERTURA (18 ETAPAS MAPEADAS)          */}
