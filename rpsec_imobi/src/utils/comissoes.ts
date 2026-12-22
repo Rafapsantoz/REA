@@ -129,6 +129,7 @@ export interface ResumoCalculoAluguel {
   taxaAdmPct: number;
   valorTaxaAdm: number;
   valorGarantiasSomadasAluguel: number;
+  valorSegurosCotadosSomados: number;
   totalMensalRecorrente: number;
   somaTodosValores: number;
 }
@@ -143,7 +144,18 @@ export function calcularComposicaoAluguel(
   const valorDiversos = Number(valores.valorDiversos) || 0;
   const valorDebito = Number(valores.valorDebito) || 0;
   const tipoDebito = valores.tipoDebito || 'acrescentar';
-  const debitoComSinal = tipoDebito === 'descontar' ? -valorDebito : valorDebito;
+
+  const somarCondominio = valores.somarCondominio !== false;
+  const somarIptu = valores.somarIptu !== false;
+  const somarDiversos = valores.somarDiversos !== false;
+  const somarDebito = valores.somarDebito !== false;
+  const somarTaxaBoleto = valores.somarTaxaBoleto !== false;
+
+  const debitoComSinal = !somarDebito
+    ? 0
+    : tipoDebito === 'descontar'
+      ? -valorDebito
+      : valorDebito;
 
   const taxaBoletoTipo = valores.taxaBoletoTipo || 'porcentagem';
   const taxaBoletoPct = Number(valores.taxaBoletoPorcentagem) || 0;
@@ -162,6 +174,7 @@ export function calcularComposicaoAluguel(
   const valorTaxaAdm = Number(((aluguelBase * taxaAdmPct) / 100).toFixed(2));
 
   let valorGarantiasSomadasAluguel = 0;
+  let valorSegurosCotadosSomados = 0;
   if (checklist) {
     const ativos = obterTiposGarantiaAtivos(checklist);
     for (const tipo of ['seguro_fianca', 'manoel_jeronimo'] as const) {
@@ -173,18 +186,32 @@ export function calcularComposicaoAluguel(
       }
     }
     valorGarantiasSomadasAluguel = Number(valorGarantiasSomadasAluguel.toFixed(2));
+
+    for (const cot of [checklist.cotacaoSeguroIncendio, checklist.cotacaoSeguroFianca]) {
+      if (
+        cot &&
+        cot.status !== 'nao_aplicavel' &&
+        (cot.modalidadePagamento || 'mensal') === 'mensal' &&
+        cot.somarNoAluguel === true &&
+        Number(cot.valorCotacao) > 0
+      ) {
+        valorSegurosCotadosSomados += Number(cot.valorCotacao) || 0;
+      }
+    }
+    valorSegurosCotadosSomados = Number(valorSegurosCotadosSomados.toFixed(2));
   }
 
   const totalMensalRecorrente = Number(
     Math.max(
       0,
       aluguelBase +
-        valorCondominio +
-        valorIptu +
-        valorDiversos +
+        (somarCondominio ? valorCondominio : 0) +
+        (somarIptu ? valorIptu : 0) +
+        (somarDiversos ? valorDiversos : 0) +
         debitoComSinal +
-        valorTaxaBoleto +
-        valorGarantiasSomadasAluguel
+        (somarTaxaBoleto ? valorTaxaBoleto : 0) +
+        valorGarantiasSomadasAluguel +
+        valorSegurosCotadosSomados
     ).toFixed(2)
   );
   const somaTodosValores = Number((totalMensalRecorrente + valorTaxaAdm).toFixed(2));
@@ -205,6 +232,7 @@ export function calcularComposicaoAluguel(
     taxaAdmPct,
     valorTaxaAdm,
     valorGarantiasSomadasAluguel,
+    valorSegurosCotadosSomados,
     totalMensalRecorrente,
     somaTodosValores
   };

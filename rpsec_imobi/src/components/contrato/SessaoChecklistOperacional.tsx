@@ -510,9 +510,35 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Valor da cotação (R$)
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        Valor da cotação (R$)
+                      </label>
+                      <label
+                        title={
+                          (cot.modalidadePagamento || 'mensal') === 'mensal'
+                            ? 'Somar esta cotação mensal na composição do aluguel'
+                            : 'Disponível apenas quando o pagamento da cotação for Mensal'
+                        }
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                          (cot.modalidadePagamento || 'mensal') === 'mensal'
+                            ? 'text-slate-700 dark:text-slate-200 cursor-pointer'
+                            : 'text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-60'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={(cot.modalidadePagamento || 'mensal') !== 'mensal'}
+                          checked={
+                            (cot.modalidadePagamento || 'mensal') === 'mensal' &&
+                            Boolean(cot.somarNoAluguel)
+                          }
+                          onChange={(e) => atualizarCotacao({ somarNoAluguel: e.target.checked })}
+                          className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                        />
+                        <span>Somar</span>
+                      </label>
+                    </div>
                     <MoedaInput
                       value={cot.valorCotacao}
                       onChangeValue={(val) =>
@@ -538,7 +564,12 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
                         <button
                           key={mod.id}
                           type="button"
-                          onClick={() => atualizarCotacao({ modalidadePagamento: mod.id })}
+                          onClick={() =>
+                            atualizarCotacao({
+                              modalidadePagamento: mod.id,
+                              ...(mod.id === 'a_vista' ? { somarNoAluguel: false } : {})
+                            })
+                          }
                           className={`flex-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                             (cot.modalidadePagamento || 'mensal') === mod.id
                               ? 'bg-[#B91C1C] text-white'

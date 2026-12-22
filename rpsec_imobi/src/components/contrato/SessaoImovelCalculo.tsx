@@ -281,57 +281,109 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </div>
 
           <div className="flex flex-col justify-between gap-1">
-            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              Valor condomínio (R$)
-            </label>
+            <div className="min-h-[22px] flex items-center justify-between gap-1">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                Valor condomínio (R$)
+              </label>
+              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={contrato.valores.somarCondominio !== false}
+                  onChange={(e) => atualizarValores({ somarCondominio: e.target.checked })}
+                  className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                />
+                <span>Somar</span>
+              </label>
+            </div>
             <MoedaInput
               value={contrato.valores.valorCondominio}
               onChangeValue={(val) => atualizarValores({ valorCondominio: val })}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
+                contrato.valores.somarCondominio === false ? 'opacity-60' : ''
+              }`}
             />
           </div>
 
           <div className="flex flex-col justify-between gap-1">
-            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              Valor IPTU (R$)
-            </label>
+            <div className="min-h-[22px] flex items-center justify-between gap-1">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                Valor IPTU (R$)
+              </label>
+              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={contrato.valores.somarIptu !== false}
+                  onChange={(e) => atualizarValores({ somarIptu: e.target.checked })}
+                  className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                />
+                <span>Somar</span>
+              </label>
+            </div>
             <MoedaInput
               value={contrato.valores.valorIptu}
               onChangeValue={(val) => atualizarValores({ valorIptu: val })}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
+                contrato.valores.somarIptu === false ? 'opacity-60' : ''
+              }`}
             />
           </div>
 
           <div className="flex flex-col justify-between gap-1">
-            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              Valor diversos (R$)
-            </label>
+            <div className="min-h-[22px] flex items-center justify-between gap-1">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                Valor diversos (R$)
+              </label>
+              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={contrato.valores.somarDiversos !== false}
+                  onChange={(e) => atualizarValores({ somarDiversos: e.target.checked })}
+                  className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                />
+                <span>Somar</span>
+              </label>
+            </div>
             <MoedaInput
               value={contrato.valores.valorDiversos}
               onChangeValue={(val) => atualizarValores({ valorDiversos: val })}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
+                contrato.valores.somarDiversos === false ? 'opacity-60' : ''
+              }`}
             />
           </div>
 
           <div className="flex flex-col justify-between gap-1">
             <div className="min-h-[22px] flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
               <span className="whitespace-nowrap">Débito (R$)</span>
-              <button
-                type="button"
-                onClick={() =>
-                  atualizarValores({
-                    tipoDebito: (contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? 'descontar' : 'acrescentar'
-                  })
-                }
-                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer whitespace-nowrap"
-              >
-                {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={contrato.valores.somarDebito !== false}
+                    onChange={(e) => atualizarValores({ somarDebito: e.target.checked })}
+                    className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                  />
+                  <span>Somar</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    atualizarValores({
+                      tipoDebito: (contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? 'descontar' : 'acrescentar'
+                    })
+                  }
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer whitespace-nowrap"
+                >
+                  {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
+                </button>
+              </div>
             </div>
             <MoedaInput
               value={contrato.valores.valorDebito}
               onChangeValue={(val) => atualizarValores({ valorDebito: val })}
-              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
+              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
+                contrato.valores.somarDebito === false ? 'opacity-60' : ''
+              }`}
             />
           </div>
         </div>
@@ -339,7 +391,18 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5">
             <div className="min-h-[24px] flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span className="whitespace-nowrap">Taxa de boleto</span>
+              <div className="flex items-center gap-2">
+                <span className="whitespace-nowrap">Taxa de boleto</span>
+                <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={contrato.valores.somarTaxaBoleto !== false}
+                    onChange={(e) => atualizarValores({ somarTaxaBoleto: e.target.checked })}
+                    className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                  />
+                  <span>Somar</span>
+                </label>
+              </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
                   = R$ {resumo.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -438,11 +501,14 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                Total mensal (Base + Cond. + IPTU + Diversos + Débito + Boleto{resumo.valorGarantiasSomadasAluguel > 0 ? ' + Garantia' : ''})
+                Total mensal (somente itens marcados)
               </span>
-              {resumo.valorGarantiasSomadasAluguel > 0 && (
-                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                  Inclui +R$ {resumo.valorGarantiasSomadasAluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} da garantia no aluguel
+              {(resumo.valorGarantiasSomadasAluguel > 0 || resumo.valorSegurosCotadosSomados > 0) && (
+                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums block">
+                  {resumo.valorGarantiasSomadasAluguel > 0 &&
+                    `+R$ ${resumo.valorGarantiasSomadasAluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} garantia `}
+                  {resumo.valorSegurosCotadosSomados > 0 &&
+                    `+R$ ${resumo.valorSegurosCotadosSomados.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} seguros mensais`}
                 </span>
               )}
             </div>

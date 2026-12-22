@@ -181,6 +181,7 @@ export interface CotacaoSeguroDetalhe {
   seguradora?: string;
   valorCotacao?: number;
   modalidadePagamento?: ModalidadePagamentoSeguro;
+  somarNoAluguel?: boolean;
   numeroPropostaApolice?: string;
   parcelas?: string;
   obs?: string;
@@ -587,6 +588,11 @@ export interface ContratoLocacaoCompleto {
     valorIptu?: number;
     valorDebito?: number;
     tipoDebito?: 'acrescentar' | 'descontar';
+    somarCondominio?: boolean;
+    somarIptu?: boolean;
+    somarDiversos?: boolean;
+    somarDebito?: boolean;
+    somarTaxaBoleto?: boolean;
     taxaBoletoTipo?: 'porcentagem' | 'real';
     taxaBoletoPorcentagem?: number;
     taxaBoletoValorFixo?: number;
