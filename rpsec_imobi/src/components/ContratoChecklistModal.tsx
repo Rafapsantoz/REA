@@ -142,6 +142,65 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
     }
   };
 
+  const resolverAlvoPendenciaAbertura = (pendencia: string): string | null => {
+    if (pendencia.includes('Locador/Proprietário')) return 'pendencia-doc-locador';
+    if (pendencia.includes('Análise de Crédito')) return 'pendencia-analise-credito';
+    if (
+      pendencia.includes('Locatário') ||
+      pendencia.includes('Estado Civil') ||
+      pendencia.includes('Endereço') ||
+      pendencia.includes('Renda')
+    ) {
+      return 'pendencia-doc-locatario';
+    }
+    if (pendencia.includes('Fotos do imóvel')) return 'pendencia-fotos-imovel';
+    if (pendencia.includes('garantidores')) return 'pendencia-garantidores';
+    if (pendencia.includes('Nota Promissória')) return 'pendencia-nota-promissoria';
+    if (pendencia.includes('Seguradora')) return 'pendencia-seguradora';
+    if (pendencia.startsWith('Água')) return 'pendencia-agua';
+    if (pendencia.startsWith('Luz')) return 'pendencia-luz';
+    if (pendencia.includes('Vistoria')) return 'pendencia-vistoria';
+    if (pendencia.includes('Elaboração de Contrato')) return 'pendencia-contrato-locacao';
+    if (pendencia.includes('Contrato Prestador')) return 'pendencia-contrato-prestador';
+    if (pendencia.includes('Lançado no Programa')) return 'pendencia-lancado-programa';
+    return null;
+  };
+
+  const handleIrParaProximaPendencia = () => {
+    if (progressoAbertura.pendencias.length === 0) return;
+    if (activeTab !== 'abertura') {
+      setActiveTab('abertura');
+    }
+
+    setTimeout(() => {
+      const candidatos = progressoAbertura.pendencias
+        .map((label) => {
+          const id = resolverAlvoPendenciaAbertura(label);
+          const el = id ? document.getElementById(id) : null;
+          return el ? { label, el } : null;
+        })
+        .filter((item): item is { label: string; el: HTMLElement } => Boolean(item));
+
+      if (candidatos.length === 0) {
+        showToast(`Pendência: ${progressoAbertura.pendencias[0]}`, 'info');
+        return;
+      }
+
+      candidatos.sort((a, b) => {
+        if (a.el === b.el) return 0;
+        return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      });
+
+      const proximo = candidatos[0];
+      proximo.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      proximo.el.classList.add('ring-2', 'ring-amber-500', 'ring-offset-2');
+      setTimeout(() => {
+        proximo.el.classList.remove('ring-2', 'ring-amber-500', 'ring-offset-2');
+      }, 2200);
+      showToast(`Próxima pendência: ${proximo.label}`, 'info');
+    }, activeTab !== 'abertura' ? 80 : 10);
+  };
+
   // Transição de Status: Ativar Contrato
   const handleAtivarContrato = () => {
     if (!progressoAbertura.estaAptoParaAtivar) {
@@ -402,22 +461,38 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {contrato.status === 'pendente' && (
-              <button
-                type="button"
-                onClick={handleAtivarContrato}
-                disabled={!progressoAbertura.estaAptoParaAtivar}
-                className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors ${
-                  progressoAbertura.estaAptoParaAtivar
-                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer'
-                    : 'bg-[#EFECE6] dark:bg-[#1C212B] text-[#525866] dark:text-slate-500 cursor-not-allowed opacity-75'
-                }`}
-                title={!progressoAbertura.estaAptoParaAtivar ? `Complete os ${progressoAbertura.total} itens da abertura para liberar a ativação` : "Liberar ativação e entrega de chaves"}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{progressoAbertura.estaAptoParaAtivar ? "Ativar contrato e liberar chaves" : `Faltam ${progressoAbertura.total - progressoAbertura.concluidos} itens para ativar`}</span>
-              </button>
-            )}
+            {contrato.status === 'pendente' && (() => {
+              const faltam = progressoAbertura.total - progressoAbertura.concluidos;
+              return (
+                <button
+                  type="button"
+                  onClick={
+                    progressoAbertura.estaAptoParaAtivar
+                      ? handleAtivarContrato
+                      : handleIrParaProximaPendencia
+                  }
+                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
+                    progressoAbertura.estaAptoParaAtivar
+                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                      : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800/70'
+                  }`}
+                  title={
+                    progressoAbertura.estaAptoParaAtivar
+                      ? 'Liberar ativação e entrega de chaves'
+                      : 'Clique para ir até a próxima pendência da abertura'
+                  }
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {progressoAbertura.estaAptoParaAtivar
+                      ? 'Ativar contrato e liberar chaves'
+                      : faltam === 1
+                        ? 'Falta 1 item para ativar'
+                        : `Faltam ${faltam} itens para ativar`}
+                  </span>
+                </button>
+              );
+            })()}
 
             {contrato.status === 'ativo' && (
               <>

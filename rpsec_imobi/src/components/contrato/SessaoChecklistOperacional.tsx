@@ -587,7 +587,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       </div>
 
       {/* 4. CHECKLIST INFORMAÇÃO DO GARANTIDOR */}
-      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div id="pendencia-garantidores" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 transition-all">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -1298,8 +1298,9 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
           return (
             <div
+              id="pendencia-nota-promissoria"
               data-testid="secao-nota-promissoria"
-              className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-300/80 dark:border-amber-800/70 space-y-3 animate-fade-in"
+              className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-300/80 dark:border-amber-800/70 space-y-3 animate-fade-in transition-all"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
@@ -1434,7 +1435,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
 
       {/* 5. INFORMAÇÕES DA SEGURADORA (CONDICIONAL: SOMENTE QUANDO SEGURO FIANÇA SELECIONADO) */}
       {temSeguroFianca && (
-        <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-fade-in">
+        <div id="pendencia-seguradora" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-fade-in transition-all">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Flame className="w-5 h-5 text-orange-500" />
@@ -1569,7 +1570,8 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
             return (
               <div
                 key={cfg.chave}
-                className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
+                id={cfg.chave === 'transferenciaAgua' ? 'pendencia-agua' : 'pendencia-luz'}
+                className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 transition-all"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                   <span className={`text-xs font-bold flex items-center gap-1.5 ${cfg.corTitulo}`}>
@@ -1706,7 +1708,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       </div>
 
       {/* 6. CHECKLIST DE LAUDO — LAUDO VISTORIA DE ENTRADA */}
-      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div id="pendencia-vistoria" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 transition-all">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -1789,7 +1791,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       </div>
 
       {/* 7. CHECKLIST VISTORIA — ELABORAÇÃO DE CONTRATO */}
-      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div id="pendencia-contrato-locacao" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 transition-all">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-rose-600 dark:text-rose-400" />
@@ -2005,7 +2007,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       </div>
 
       {/* 8. CHECKLIST ELABORAÇÃO DE CONTRATO PRESTADOR */}
-      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+      <div id="pendencia-contrato-prestador" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 transition-all">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileSignature className="w-5 h-5 text-amber-600 dark:text-amber-400" />
@@ -2084,7 +2086,7 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
       </div>
 
       {/* 9. CHECKLIST LANÇADO NO PROGRAMA */}
-      <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+      <div id="pendencia-lancado-programa" className="bg-slate-50 dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 transition-all">
         <div className="flex items-center gap-2">
           <MonitorCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <div>

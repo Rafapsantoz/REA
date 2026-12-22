@@ -1311,7 +1311,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         </div>
 
         {/* Documentação + Renda + Análise de Crédito do Locatário em sequência */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div id="pendencia-doc-locatario" className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 transition-all">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             <span className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -1435,7 +1435,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
             </div>
 
             {/* Análise de Crédito em sequência */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <div id="pendencia-analise-credito" className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 transition-all">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   Análise de Crédito (Sequência)
@@ -1901,7 +1901,7 @@ export const SessaoPartesContrato: React.FC<SessaoPartesContratoProps> = ({
         </div>
 
         {/* Cópias de Documentos do Proprietário + Forma de Recebimento dos Aluguéis */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div id="pendencia-doc-locador" className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 transition-all">
           <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
             <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             Cópias de documentos e forma de recebimento do proprietário

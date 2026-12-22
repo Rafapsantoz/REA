@@ -213,7 +213,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
         </div>
 
         <label
-          className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+          id="pendencia-fotos-imovel"
+          className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
             contrato.checklistAbertura.fotosImovelSite
               ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50'
               : 'bg-amber-50/60 dark:bg-amber-950/15 border-amber-200/80 dark:border-amber-800/40'
