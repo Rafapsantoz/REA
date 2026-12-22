@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Building2, Calculator, Calendar, MapPin } from 'lucide-react';
-import { ContratoLocacaoCompleto } from '../../types';
+import { Building2, Calculator, Calendar, MapPin, Plus, Trash2 } from 'lucide-react';
+import { ContratoLocacaoCompleto, DebitoCatalogoItem, ItemComposicaoAluguel } from '../../types';
 import { calcularComposicaoAluguel } from '../../utils/comissoes';
 import { buscarEnderecoPorCep } from '../../utils/cep';
 import { maskCep, maskData } from '../../utils/masks';
@@ -10,15 +10,66 @@ import { MoedaInput } from '../MoedaInput';
 interface SessaoImovelCalculoProps {
   contrato: ContratoLocacaoCompleto;
   onChangeContrato: (atualizado: ContratoLocacaoCompleto) => void;
+  debitosCatalogo?: DebitoCatalogoItem[];
+  onEnsureDebitoCatalogo?: (descricao: string) => void;
 }
 
 export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
   contrato,
-  onChangeContrato
+  onChangeContrato,
+  debitosCatalogo = [],
+  onEnsureDebitoCatalogo
 }) => {
   const { showToast } = useToast();
   const [buscandoCep, setBuscandoCep] = useState(false);
+  const [novoValorDiversos, setNovoValorDiversos] = useState<number>(0);
+  const [novaDescricaoDebito, setNovaDescricaoDebito] = useState<string>('');
+  const [mostrarSugestoesDebito, setMostrarSugestoesDebito] = useState(false);
   const resumo = calcularComposicaoAluguel(contrato.valores, contrato.checklistAbertura);
+
+  const itensDiversos = contrato.valores.itensDiversos || [];
+  const sugestoesFiltradas = debitosCatalogo.filter((d) =>
+    novaDescricaoDebito.trim()
+      ? d.descricao.toLowerCase().includes(novaDescricaoDebito.trim().toLowerCase())
+      : true
+  );
+
+  const handleAdicionarItemDiverso = () => {
+    const desc = novaDescricaoDebito.trim();
+    if (!desc) {
+      showToast('Informe a descrição do débito/valor diverso.', 'error');
+      return;
+    }
+    if (!novoValorDiversos || novoValorDiversos <= 0) {
+      showToast('Informe um valor maior que R$ 0,00.', 'error');
+      return;
+    }
+
+    const novoItem: ItemComposicaoAluguel = {
+      id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      descricao: desc,
+      valor: novoValorDiversos,
+      somar: true
+    };
+
+    atualizarValores({
+      itensDiversos: [...itensDiversos, novoItem]
+    });
+
+    const jaCadastrado = debitosCatalogo.some(
+      (d) => d.descricao.trim().toLowerCase() === desc.toLowerCase()
+    );
+    if (!jaCadastrado && onEnsureDebitoCatalogo) {
+      onEnsureDebitoCatalogo(desc);
+      showToast(`"${desc}" adicionado e cadastrado em Administração → Cadastro de débitos!`, 'success');
+    } else {
+      showToast(`"${desc}" adicionado à composição do aluguel.`, 'success');
+    }
+
+    setNovoValorDiversos(0);
+    setNovaDescricaoDebito('');
+    setMostrarSugestoesDebito(false);
+  };
 
   const atualizarValores = (patch: Partial<ContratoLocacaoCompleto['valores']>) => {
     onChangeContrato({
@@ -268,8 +319,8 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-stretch">
-          <div className="flex flex-col justify-between gap-1">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
             <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
               Aluguel base (R$)
             </label>
@@ -280,10 +331,10 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-1">
+          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
             <div className="min-h-[22px] flex items-center justify-between gap-1">
               <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                Valor condomínio (R$)
+                Condomínio (R$)
               </label>
               <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
                 <input
@@ -304,10 +355,10 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-1">
+          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
             <div className="min-h-[22px] flex items-center justify-between gap-1">
               <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                Valor IPTU (R$)
+                IPTU (R$)
               </label>
               <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
                 <input
@@ -328,63 +379,65 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-1">
-            <div className="min-h-[22px] flex items-center justify-between gap-1">
-              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                Valor diversos (R$)
-              </label>
-              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={contrato.valores.somarDiversos !== false}
-                  onChange={(e) => atualizarValores({ somarDiversos: e.target.checked })}
-                  className="rounded text-[#B91C1C] w-3.5 h-3.5"
-                />
-                <span>Somar</span>
-              </label>
-            </div>
+          <div className="sm:col-span-2 flex flex-col justify-between gap-1">
+            <label className="min-h-[22px] flex items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              Valor diversos (R$)
+            </label>
             <MoedaInput
-              value={contrato.valores.valorDiversos}
-              onChangeValue={(val) => atualizarValores({ valorDiversos: val })}
-              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
-                contrato.valores.somarDiversos === false ? 'opacity-60' : ''
-              }`}
+              value={novoValorDiversos}
+              onChangeValue={(val) => setNovoValorDiversos(val)}
+              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-1">
+          <div className="sm:col-span-4 flex flex-col justify-between gap-1 relative">
             <div className="min-h-[22px] flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span className="whitespace-nowrap">Débito (R$)</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={contrato.valores.somarDebito !== false}
-                    onChange={(e) => atualizarValores({ somarDebito: e.target.checked })}
-                    className="rounded text-[#B91C1C] w-3.5 h-3.5"
-                  />
-                  <span>Somar</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    atualizarValores({
-                      tipoDebito: (contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? 'descontar' : 'acrescentar'
-                    })
-                  }
-                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[9px] font-bold cursor-pointer whitespace-nowrap"
-                >
-                  {(contrato.valores.tipoDebito || 'acrescentar') === 'acrescentar' ? '+ Somar' : '- Abater'}
-                </button>
-              </div>
+              <span className="whitespace-nowrap">Descrição</span>
+              <button
+                type="button"
+                onClick={handleAdicionarItemDiverso}
+                className="px-2 py-0.5 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Adicionar</span>
+              </button>
             </div>
-            <MoedaInput
-              value={contrato.valores.valorDebito}
-              onChangeValue={(val) => atualizarValores({ valorDebito: val })}
-              className={`w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums ${
-                contrato.valores.somarDebito === false ? 'opacity-60' : ''
-              }`}
+            <input
+              type="text"
+              placeholder="Ex.: Taxa de lixo, água, multa..."
+              value={novaDescricaoDebito}
+              onFocus={() => setMostrarSugestoesDebito(true)}
+              onBlur={() => setTimeout(() => setMostrarSugestoesDebito(false), 160)}
+              onChange={(e) => {
+                setNovaDescricaoDebito(e.target.value);
+                setMostrarSugestoesDebito(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAdicionarItemDiverso();
+                }
+              }}
+              className="w-full text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"
             />
+            {mostrarSugestoesDebito && sugestoesFiltradas.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-40 overflow-y-auto py-1">
+                {sugestoesFiltradas.map((sug) => (
+                  <button
+                    key={sug.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setNovaDescricaoDebito(sug.descricao);
+                      setMostrarSugestoesDebito(false);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                  >
+                    {sug.descricao}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -494,6 +547,101 @@ export const SessaoImovelCalculo: React.FC<SessaoImovelCalculoProps> = ({
               className="w-full text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
+        </div>
+
+        {/* Lista de composição do aluguel (itens com flag Somar + débitos diversos adicionados) */}
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              Itens somados na composição do aluguel
+            </span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+              Base + itens marcados com Somar
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+              Aluguel base: R$ {resumo.aluguelBase.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            {contrato.valores.somarCondominio !== false && resumo.valorCondominio > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums">
+                Condomínio: R$ {resumo.valorCondominio.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            )}
+            {contrato.valores.somarIptu !== false && resumo.valorIptu > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums">
+                IPTU: R$ {resumo.valorIptu.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            )}
+            {contrato.valores.somarTaxaBoleto !== false && resumo.valorTaxaBoleto > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums">
+                Taxa boleto: R$ {resumo.valorTaxaBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            )}
+            {resumo.valorGarantiasSomadasAluguel > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 tabular-nums">
+                Garantia: R$ {resumo.valorGarantiasSomadasAluguel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            )}
+            {resumo.valorSegurosCotadosSomados > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-[11px] font-medium text-orange-700 dark:text-orange-300 tabular-nums">
+                Seguros mensais: R$ {resumo.valorSegurosCotadosSomados.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            )}
+          </div>
+
+          {itensDiversos.length > 0 && (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
+              {itensDiversos.map((item) => (
+                <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={item.somar !== false}
+                        onChange={(e) =>
+                          atualizarValores({
+                            itensDiversos: itensDiversos.map((it) =>
+                              it.id === item.id ? { ...it, somar: e.target.checked } : it
+                            )
+                          })
+                        }
+                        className="rounded text-[#B91C1C] w-3.5 h-3.5"
+                      />
+                      <span className="text-[10px] font-semibold text-slate-500">Somar</span>
+                    </label>
+                    <span
+                      className={`font-medium truncate ${
+                        item.somar === false
+                          ? 'line-through text-slate-400'
+                          : 'text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      {item.descricao}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                      R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        atualizarValores({
+                          itensDiversos: itensDiversos.filter((it) => it.id !== item.id)
+                        })
+                      }
+                      className="p-1 rounded text-slate-400 hover:text-[#B91C1C] cursor-pointer"
+                      title="Remover item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Soma Total Calculada */}

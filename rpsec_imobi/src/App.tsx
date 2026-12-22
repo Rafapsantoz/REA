@@ -16,6 +16,7 @@ import {
   ContratoLocacaoCompleto,
   Corretor,
   DadosImobiliaria,
+  DebitoCatalogoItem,
   Imovel,
   PastaArquivoContrato,
   PerfilCargo,
@@ -28,9 +29,11 @@ import {
   adicionarCargoSupabase,
   atualizarCargoPerfilSupabase,
   carregarDadosHomologacao,
+  carregarDebitosCatalogoSupabase,
   excluirComissaoMovimentoSupabase,
   excluirContratoSupabase,
   excluirCorretorSupabase,
+  excluirDebitoCatalogoSupabase,
   excluirPastaArquivoSupabase,
   obterVinculoUsuarioEmpresa,
   removerCargoSupabase,
@@ -38,6 +41,7 @@ import {
   salvarComissaoMovimentoSupabase,
   salvarContratoSupabase,
   salvarCorretorSupabase,
+  salvarDebitoCatalogoSupabase,
   salvarEmpresaSupabase,
   salvarPastaArquivoSupabase
 } from './services/imobiRepository';
@@ -260,6 +264,8 @@ function AppConteudo() {
       setVisitas(dados.visitas);
       setComissaoMovimentos(dados.comissaoMovimentos);
       setComissaoFechamentos(dados.comissaoFechamentos);
+      const debitosDb = await carregarDebitosCatalogoSupabase();
+      if (debitosDb.length > 0) setDebitosCatalogo(debitosDb);
     } catch (err) {
       console.error('Falha ao carregar dados do Supabase:', err);
       showToast('Falha ao sincronizar com o banco Supabase. Usando cache local.', 'error');
@@ -476,6 +482,53 @@ function AppConteudo() {
     persistirNaNuvem(removerCargoSupabase(nomeCargo), `remoção do cargo ${nomeCargo}`);
   };
 
+  const [debitosCatalogo, setDebitosCatalogo] = useState<DebitoCatalogoItem[]>(() => {
+    const saved = localStorage.getItem('rpsec_imobi_debitos_catalogo');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('rpsec_imobi_debitos_catalogo', JSON.stringify(debitosCatalogo));
+  }, [debitosCatalogo]);
+
+  const handleEnsureDebitoCatalogo = useCallback((descricaoRaw: string) => {
+    const descricao = descricaoRaw.trim();
+    if (!descricao) return;
+    setDebitosCatalogo(prev => {
+      const existe = prev.some(d => d.descricao.trim().toLowerCase() === descricao.toLowerCase());
+      if (existe) return prev;
+      const novo: DebitoCatalogoItem = {
+        id: `deb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        descricao
+      };
+      persistirNaNuvem(salvarDebitoCatalogoSupabase(novo), `cadastro de débito (${descricao})`);
+      return [...prev, novo].sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
+    });
+  }, []);
+
+  const handleUpdateDebitoCatalogo = (item: DebitoCatalogoItem) => {
+    const atualizado = { ...item, descricao: item.descricao.trim() };
+    if (!atualizado.descricao) return;
+    setDebitosCatalogo(prev =>
+      prev
+        .map(d => (d.id === atualizado.id ? atualizado : d))
+        .sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'))
+    );
+    persistirNaNuvem(salvarDebitoCatalogoSupabase(atualizado), `edição de débito (${atualizado.descricao})`);
+  };
+
+  const handleDeleteDebitoCatalogo = (id: string) => {
+    setDebitosCatalogo(prev => prev.filter(d => d.id !== id));
+    persistirNaNuvem(excluirDebitoCatalogoSupabase(id), 'exclusão de débito');
+  };
+
   const handleSaveMovimentoComissao = (movimento: ComissaoMovimento) => {
     setComissaoMovimentos(prev => {
       const existe = prev.some(m => m.id === movimento.id);
@@ -552,6 +605,8 @@ function AppConteudo() {
             visitas={visitas}
             contratos={contratos}
             corretores={corretores}
+            debitosCatalogo={debitosCatalogo}
+            onEnsureDebitoCatalogo={handleEnsureDebitoCatalogo}
             onAddImovel={handleAddImovel}
             onAddCliente={handleAddCliente}
             onUpdateImovelStatus={handleUpdateImovelStatus}
@@ -599,6 +654,10 @@ function AppConteudo() {
             onAddCorretor={handleAddCorretor}
             onUpdateCorretor={handleUpdateCorretor}
             onDeleteCorretor={handleDeleteCorretor}
+            debitosCatalogo={debitosCatalogo}
+            onAddDebitoCatalogo={handleEnsureDebitoCatalogo}
+            onUpdateDebitoCatalogo={handleUpdateDebitoCatalogo}
+            onDeleteDebitoCatalogo={handleDeleteDebitoCatalogo}
           />
         )}
       </main>

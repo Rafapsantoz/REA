@@ -11,7 +11,7 @@ import {
   Lock,
   Trash2
 } from 'lucide-react';
-import { ContratoLocacaoCompleto, Imovel, Cliente, Corretor } from '../types';
+import { ContratoLocacaoCompleto, Imovel, Cliente, Corretor, DebitoCatalogoItem } from '../types';
 import { calcularProgressoAbertura, calcularProgressoEncerramento } from '../mockContratos';
 import {
   obterComissoesContrato,
@@ -31,6 +31,8 @@ interface DesktopViewProps {
   imoveis?: Imovel[];
   clientes?: Cliente[];
   corretores?: Corretor[];
+  debitosCatalogo?: DebitoCatalogoItem[];
+  onEnsureDebitoCatalogo?: (descricao: string) => void;
   onAddImovel?: (novo: Imovel) => void;
   onAddCliente?: (novo: Cliente) => void;
   onUpdateImovelStatus?: (id: number, status: Imovel['status']) => void;
@@ -46,7 +48,9 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
   onDeleteContrato,
   imoveis = [],
   clientes = [],
-  corretores = []
+  corretores = [],
+  debitosCatalogo = [],
+  onEnsureDebitoCatalogo
 }) => {
   const { showToast } = useToast();
 
@@ -147,6 +151,8 @@ export const DesktopView: React.FC<DesktopViewProps> = ({
         contrato={contratoSelecionado}
         initialTab={abaInicialModal}
         corretores={corretores}
+        debitosCatalogo={debitosCatalogo}
+        onEnsureDebitoCatalogo={onEnsureDebitoCatalogo}
         onClose={() => setContratoSelecionado(null)}
         onUpdateContrato={(atualizado) => {
           onUpdateContrato(atualizado);

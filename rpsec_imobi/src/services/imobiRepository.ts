@@ -8,6 +8,7 @@ import {
   ContratoLocacaoCompleto,
   Corretor,
   DadosImobiliaria,
+  DebitoCatalogoItem,
   Imovel,
   PastaArquivoContrato,
   PastaDigital,
@@ -813,4 +814,38 @@ export async function obterVinculoUsuarioEmpresa(userId: string): Promise<{ nome
     cargo: data.cargo,
     avatar: data.nome.charAt(0).toUpperCase() || 'U'
   };
+}
+
+export async function carregarDebitosCatalogoSupabase(): Promise<DebitoCatalogoItem[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('debitos_catalogo')
+    .select('id, descricao')
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .order('descricao', { ascending: true });
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row) => ({
+    id: String(row.id),
+    descricao: String(row.descricao)
+  }));
+}
+
+export async function salvarDebitoCatalogoSupabase(item: DebitoCatalogoItem): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('debitos_catalogo').upsert({
+    id: item.id,
+    empresa_id: EMPRESA_ID_PADRAO,
+    descricao: item.descricao.trim()
+  });
+  if (error) throw error;
+}
+
+export async function excluirDebitoCatalogoSupabase(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('debitos_catalogo')
+    .delete()
+    .eq('empresa_id', EMPRESA_ID_PADRAO)
+    .eq('id', id);
+  if (error) throw error;
 }

@@ -506,6 +506,18 @@ export interface LocatarioAdicional {
   email?: string;
 }
 
+export interface DebitoCatalogoItem {
+  id: string;
+  descricao: string;
+}
+
+export interface ItemComposicaoAluguel {
+  id: string;
+  descricao: string;
+  valor: number;
+  somar: boolean;
+}
+
 export interface ContratoLocacaoCompleto {
   id: string;
   numeroOrdem: string; // Ex: "85"
@@ -584,6 +596,7 @@ export interface ContratoLocacaoCompleto {
   valores: {
     aluguel: number; // Valor base mensal do imóvel
     valorDiversos?: number;
+    itensDiversos?: ItemComposicaoAluguel[];
     valorCondominio?: number;
     valorIptu?: number;
     valorDebito?: number;

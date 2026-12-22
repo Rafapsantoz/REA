@@ -13,7 +13,7 @@ import {
   UploadCloud, 
   Lock
 } from 'lucide-react';
-import { ContratoLocacaoCompleto, Morador, Corretor } from '../types';
+import { ContratoLocacaoCompleto, Morador, Corretor, DebitoCatalogoItem } from '../types';
 import { calcularProgressoAbertura, calcularProgressoEncerramento } from '../mockContratos';
 import { INITIAL_CORRETORES, isMembroElegivelContrato } from '../mockCorretores';
 import { maskCpf, maskRg, maskTelefone, checarEmail, checarTelefone } from '../utils/masks';
@@ -31,6 +31,8 @@ interface ContratoChecklistModalProps {
   onUpdateContrato: (contratoAtualizado: ContratoLocacaoCompleto) => void;
   initialTab?: 'abertura' | 'encerramento' | 'anexos';
   corretores?: Corretor[];
+  debitosCatalogo?: DebitoCatalogoItem[];
+  onEnsureDebitoCatalogo?: (descricao: string) => void;
 }
 
 export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
@@ -38,7 +40,9 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
   onClose,
   onUpdateContrato,
   initialTab,
-  corretores = []
+  corretores = [],
+  debitosCatalogo = [],
+  onEnsureDebitoCatalogo
 }) => {
   const { showToast } = useToast();
   const [contrato, setContrato] = useState<ContratoLocacaoCompleto>(initialContrato);
@@ -779,6 +783,8 @@ export const ContratoChecklistModal: React.FC<ContratoChecklistModalProps> = ({
               <SessaoImovelCalculo
                 contrato={contrato}
                 onChangeContrato={setContrato}
+                debitosCatalogo={debitosCatalogo}
+                onEnsureDebitoCatalogo={onEnsureDebitoCatalogo}
               />
 
               {/* SESSÃO 4 A 9: GARANTIDOR, PAGAMENTO DE COMISSÃO (INVERTIDO), ÁGUA E LUZ, LAUDO, CONTRATO, PRESTADOR & LANÇADO */}

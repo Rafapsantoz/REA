@@ -130,6 +130,7 @@ export interface ResumoCalculoAluguel {
   valorTaxaAdm: number;
   valorGarantiasSomadasAluguel: number;
   valorSegurosCotadosSomados: number;
+  valorItensDiversos: number;
   totalMensalRecorrente: number;
   somaTodosValores: number;
 }
@@ -150,6 +151,13 @@ export function calcularComposicaoAluguel(
   const somarDiversos = valores.somarDiversos !== false;
   const somarDebito = valores.somarDebito !== false;
   const somarTaxaBoleto = valores.somarTaxaBoleto !== false;
+
+  const valorItensDiversos = Number(
+    (valores.itensDiversos || [])
+      .filter((item) => item.somar !== false && Number(item.valor) > 0)
+      .reduce((acc, item) => acc + (Number(item.valor) || 0), 0)
+      .toFixed(2)
+  );
 
   const debitoComSinal = !somarDebito
     ? 0
@@ -208,6 +216,7 @@ export function calcularComposicaoAluguel(
         (somarCondominio ? valorCondominio : 0) +
         (somarIptu ? valorIptu : 0) +
         (somarDiversos ? valorDiversos : 0) +
+        valorItensDiversos +
         debitoComSinal +
         (somarTaxaBoleto ? valorTaxaBoleto : 0) +
         valorGarantiasSomadasAluguel +
@@ -233,6 +242,7 @@ export function calcularComposicaoAluguel(
     valorTaxaAdm,
     valorGarantiasSomadasAluguel,
     valorSegurosCotadosSomados,
+    valorItensDiversos,
     totalMensalRecorrente,
     somaTodosValores
   };

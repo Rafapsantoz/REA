@@ -20,7 +20,7 @@ import {
   Briefcase,
   Globe
 } from 'lucide-react';
-import { CargoFuncao, Corretor, ContratoLocacaoCompleto, DadosImobiliaria, PerfilCargo } from '../types';
+import { CargoFuncao, Corretor, ContratoLocacaoCompleto, DadosImobiliaria, DebitoCatalogoItem, PerfilCargo } from '../types';
 import {
   carregarCargosDoStorage,
   inferirPerfilCargo,
@@ -44,6 +44,10 @@ interface AdminViewProps {
   onAddCorretor: (novo: Corretor) => void;
   onUpdateCorretor: (corretorAtualizado: Corretor) => void;
   onDeleteCorretor: (id: string) => void;
+  debitosCatalogo?: DebitoCatalogoItem[];
+  onAddDebitoCatalogo?: (descricao: string) => void;
+  onUpdateDebitoCatalogo?: (item: DebitoCatalogoItem) => void;
+  onDeleteDebitoCatalogo?: (id: string) => void;
 }
 
 const SUGESTOES_CARGOS: CargoFuncao[] = [
@@ -66,14 +70,21 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onUpdateDadosEmpresa,
   onAddCorretor,
   onUpdateCorretor,
-  onDeleteCorretor
+  onDeleteCorretor,
+  debitosCatalogo = [],
+  onAddDebitoCatalogo,
+  onUpdateDebitoCatalogo,
+  onDeleteDebitoCatalogo
 }) => {
   const { showToast } = useToast();
 
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'todos' | 'ativo' | 'inativo'>('todos');
   const [filtroPerfil, setFiltroPerfil] = useState<'todos' | PerfilCargo>('todos');
-  const [subAba, setSubAba] = useState<'corretores' | 'cargos' | 'empresa'>('corretores');
+  const [subAba, setSubAba] = useState<'corretores' | 'cargos' | 'debitos' | 'empresa'>('corretores');
+  const [novaDescricaoDebito, setNovaDescricaoDebito] = useState('');
+  const [debitoEditandoId, setDebitoEditandoId] = useState<string | null>(null);
+  const [debitoEditandoTexto, setDebitoEditandoTexto] = useState('');
 
   // Modais contextuais
   const [modalColaboradorAberto, setModalColaboradorAberto] = useState(false);
@@ -123,7 +134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     localStorage.setItem('rpsec_imobi_cargos', JSON.stringify(lista));
   };
 
-  const handleTrocarAba = (aba: 'corretores' | 'cargos' | 'empresa') => {
+  const handleTrocarAba = (aba: 'corretores' | 'cargos' | 'debitos' | 'empresa') => {
     setSubAba(aba);
     if (aba !== 'empresa' && editandoEmpresa) {
       setFormEmpresa(dadosEmpresa);
@@ -430,6 +441,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <span>Cargos e funções</span>
           <span className="text-xs px-2 py-0.5 rounded bg-[#EFECE6] dark:bg-[#1C212B] text-[#141619] dark:text-slate-300 font-semibold tabular-nums">
             {cargos.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subAba === 'debitos'}
+          onClick={() => handleTrocarAba('debitos')}
+          className={`py-3 px-4 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+            subAba === 'debitos'
+              ? 'border-[#B91C1C] text-[#141619] dark:text-white'
+              : 'border-transparent text-[#525866] dark:text-slate-400 hover:text-[#141619] dark:hover:text-slate-200'
+          }`}
+        >
+          <Wallet className="w-4 h-4" />
+          <span>Cadastro de débitos</span>
+          <span className="text-xs px-2 py-0.5 rounded bg-[#EFECE6] dark:bg-[#1C212B] text-[#141619] dark:text-slate-300 font-semibold tabular-nums">
+            {debitosCatalogo.length}
           </span>
         </button>
 
@@ -1222,6 +1251,128 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {subAba === 'debitos' && (
+        <div className="bg-white dark:bg-[#151921] p-5 rounded-xl border border-[#E2DFD7] dark:border-[#252B37] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#141619] dark:text-white">
+                Cadastro de débitos e valores diversos
+              </h3>
+              <p className="text-xs text-[#525866] dark:text-slate-400">
+                Descrições disponíveis como sugestão automática no cálculo de aluguel dos contratos (e cadastradas automaticamente ao lançar novos itens).
+              </p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const limpo = novaDescricaoDebito.trim();
+              if (!limpo) return;
+              if (debitosCatalogo.some(d => d.descricao.toLowerCase() === limpo.toLowerCase())) {
+                showToast(`"${limpo}" já está cadastrado.`, 'info');
+                return;
+              }
+              onAddDebitoCatalogo?.(limpo);
+              setNovaDescricaoDebito('');
+              showToast(`"${limpo}" cadastrado em débitos!`, 'success');
+            }}
+            className="flex flex-wrap gap-2"
+          >
+            <input
+              type="text"
+              placeholder="Ex.: Taxa de lixo, Água rateio, Fundo de reserva, Multa..."
+              value={novaDescricaoDebito}
+              onChange={(e) => setNovaDescricaoDebito(e.target.value)}
+              className="flex-1 min-w-[220px] text-sm px-3.5 py-2 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white outline-none focus:border-[#B91C1C]"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Cadastrar débito</span>
+            </button>
+          </form>
+
+          {debitosCatalogo.length === 0 ? (
+            <div className="p-6 text-center text-xs text-[#525866] dark:text-slate-400 bg-[#F7F6F2] dark:bg-[#0D1014] rounded-xl border border-dashed border-[#E2DFD7] dark:border-[#252B37]">
+              Nenhum débito cadastrado ainda. Cadastre acima ou adicione diretamente na aba de cálculo do contrato.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#E2DFD7] dark:divide-[#252B37] border border-[#E2DFD7] dark:border-[#252B37] rounded-xl overflow-hidden">
+              {debitosCatalogo.map((deb) => (
+                <div
+                  key={deb.id}
+                  className="px-4 py-2.5 flex items-center justify-between gap-3 bg-white dark:bg-[#151921]"
+                >
+                  {debitoEditandoId === deb.id ? (
+                    <div className="flex-1 flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={debitoEditandoTexto}
+                        onChange={(e) => setDebitoEditandoTexto(e.target.value)}
+                        className="flex-1 text-sm px-3 py-1.5 rounded-lg bg-[#F7F6F2] dark:bg-[#0D1014] border border-[#E2DFD7] dark:border-[#252B37] text-[#141619] dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (debitoEditandoTexto.trim()) {
+                            onUpdateDebitoCatalogo?.({ id: deb.id, descricao: debitoEditandoTexto.trim() });
+                            showToast('Descrição atualizada.', 'success');
+                          }
+                          setDebitoEditandoId(null);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Salvar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDebitoEditandoId(null)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs text-[#525866] hover:text-[#141619] cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="text-sm font-medium text-[#141619] dark:text-slate-200">
+                        {deb.descricao}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDebitoEditandoId(deb.id);
+                            setDebitoEditandoTexto(deb.descricao);
+                          }}
+                          className="p-1.5 rounded-lg text-[#525866] hover:text-[#141619] dark:hover:text-white hover:bg-[#EFECE6] dark:hover:bg-[#1C212B] cursor-pointer"
+                          title="Editar descrição"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteDebitoCatalogo?.(deb.id);
+                            showToast(`"${deb.descricao}" removido do catálogo.`, 'info');
+                          }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#B91C1C] hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                          title="Excluir descrição"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
