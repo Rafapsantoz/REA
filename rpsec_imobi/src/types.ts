@@ -185,6 +185,14 @@ export interface CotacaoSeguroDetalhe {
   obs?: string;
 }
 
+export interface NotaPromissoriaGarantidor {
+  preenchida: boolean;
+  assinada: boolean;
+  valor?: number;
+  qtdVencimento?: string;
+  obs?: string;
+}
+
 export interface ChecklistAbertura {
   // Bloco 1: Qualificação & Docs Pessoais
   docLocador: boolean;
@@ -233,6 +241,7 @@ export interface ChecklistAbertura {
   notaPromissoriaValor?: number;
   notaPromissoriaQtdVencimento?: string;
   notaPromissoriaObs?: string;
+  notasPromissoriasPorGarantidor?: Partial<Record<TipoGarantiaPermitida, NotaPromissoriaGarantidor>>;
 
   // Bloco 5: Água e Luz
   transferenciaAgua: TransferenciaUtilidade;

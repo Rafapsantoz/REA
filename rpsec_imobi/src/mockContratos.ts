@@ -1,5 +1,9 @@
 import { ContratoLocacaoCompleto } from './types';
-import { exigeNotaPromissoria, obterTiposGarantiaAtivos } from './utils/garantias';
+import {
+  exigeNotaPromissoria,
+  obterNotaPromissoriaGarantidor,
+  obterTiposGarantiaAtivos
+} from './utils/garantias';
 
 export const INITIAL_CONTRATOS: ContratoLocacaoCompleto[] = [
   // 1. CONTRATO Nº 85 (REAL DO CLIENTE - MARISTELA GALVANI / SIMONE GONÇALVES)
@@ -610,10 +614,16 @@ export function calcularProgressoAbertura(contrato: ContratoLocacaoCompleto) {
   });
   if (garantiasOk) concluidos++; else pendencias.push("Informação e conferência dos garantidores");
 
-  // Condicional: Nota Promissória (somente quando Fiador ou Garantidor Manoel Jerônimo)
+  // Condicional: Nota Promissória (uma por garantidor selecionado quando Fiador ou Manoel Jerônimo estiver ativo)
   if (precisaNotaPromissoria) {
-    if (c.notaPromissoriaPreenchida && c.notaPromissoriaAssinada) concluidos++;
-    else pendencias.push("Nota Promissória (Preenchida e Assinada)");
+    const todasPromissoriasOk =
+      tiposAtivos.length > 0 &&
+      tiposAtivos.every((tipo) => {
+        const np = obterNotaPromissoriaGarantidor(c, tipo);
+        return Boolean(np.preenchida && np.assinada);
+      });
+    if (todasPromissoriasOk) concluidos++;
+    else pendencias.push("Nota Promissória (Preenchida e Assinada por garantidor)");
   }
 
   // Condicional: Informações da Seguradora (somente quando Seguro Fiança está selecionado)

@@ -248,6 +248,15 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     total: number;
     etiqueta: string;
   }>({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
+  const [conflitoImportacao, setConflitoImportacao] = useState<{
+    itensTodos: Array<{ file: File; pastaId: string }>;
+    itensNovos: Array<{ file: File; pastaId: string }>;
+    duplicadosNomes: string[];
+    pastasAtualizadas: PastaDigital[];
+    pastasCriadasIds: string[];
+    primeiraPastaAbrir?: string | null;
+    etiquetaBase: string;
+  } | null>(null);
 
   const pastaAtualExiste = pastaAtualId === ROOT_FOLDER_ID || pastaIdsExistentes.has(pastaAtualId);
   const diretorioAtivoId = pastaAtualExiste ? pastaAtualId : ROOT_FOLDER_ID;
@@ -413,18 +422,20 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     return { pasta: nova, criadaAgora: true };
   };
 
-  const enviarEmLotes = async ({
+  const executarUploadLotes = async ({
     itens,
     pastasAtualizadas,
     pastasCriadasIds,
     primeiraPastaAbrir,
-    etiquetaBase
+    etiquetaBase,
+    sobrepor = false
   }: {
     itens: Array<{ file: File; pastaId: string }>;
     pastasAtualizadas: PastaDigital[];
     pastasCriadasIds: string[];
     primeiraPastaAbrir?: string | null;
     etiquetaBase: string;
+    sobrepor?: boolean;
   }) => {
     const LOTE_UPLOAD = 5;
 
@@ -445,7 +456,26 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
       }
     }
 
-    let anexosAcumulados = [...contratoRef.current.anexos];
+    let anexosBase = [...contratoRef.current.anexos];
+    if (sobrepor && itens.length > 0) {
+      const chavesNovas = new Set(
+        itens.map((it) => `${it.pastaId}::${it.file.name.trim().toLowerCase()}`)
+      );
+      const removidos = anexosBase.filter((a) =>
+        chavesNovas.has(`${resolverPastaArquivo(a)}::${a.nome.trim().toLowerCase()}`)
+      );
+      const storagePathsParaRemover = removidos
+        .map((r) => r.storagePath)
+        .filter((p): p is string => Boolean(p));
+      if (storagePathsParaRemover.length > 0 && isSupabaseConfigured && supabase) {
+        supabase.storage.from(STORAGE_BUCKET).remove(storagePathsParaRemover).catch(console.warn);
+      }
+      anexosBase = anexosBase.filter(
+        (a) => !chavesNovas.has(`${resolverPastaArquivo(a)}::${a.nome.trim().toLowerCase()}`)
+      );
+    }
+
+    let anexosAcumulados = anexosBase;
     let totalAnexadosAgora = 0;
     let totalAcimaLimite = 0;
 
@@ -526,6 +556,59 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
     } finally {
       setProgressoUpload({ ativo: false, enviados: 0, total: 0, etiqueta: '' });
     }
+  };
+
+  const enviarEmLotes = async ({
+    itens,
+    pastasAtualizadas,
+    pastasCriadasIds,
+    primeiraPastaAbrir,
+    etiquetaBase
+  }: {
+    itens: Array<{ file: File; pastaId: string }>;
+    pastasAtualizadas: PastaDigital[];
+    pastasCriadasIds: string[];
+    primeiraPastaAbrir?: string | null;
+    etiquetaBase: string;
+  }) => {
+    const existentesChaves = new Set(
+      contratoRef.current.anexos.map(
+        (a) => `${resolverPastaArquivo(a)}::${a.nome.trim().toLowerCase()}`
+      )
+    );
+
+    const itensNovos: Array<{ file: File; pastaId: string }> = [];
+    const duplicadosNomes: string[] = [];
+
+    for (const item of itens) {
+      const chave = `${item.pastaId}::${item.file.name.trim().toLowerCase()}`;
+      if (existentesChaves.has(chave)) {
+        duplicadosNomes.push(item.file.name);
+      } else {
+        itensNovos.push(item);
+      }
+    }
+
+    if (duplicadosNomes.length > 0) {
+      setConflitoImportacao({
+        itensTodos: itens,
+        itensNovos,
+        duplicadosNomes,
+        pastasAtualizadas,
+        pastasCriadasIds,
+        primeiraPastaAbrir,
+        etiquetaBase
+      });
+      return;
+    }
+
+    await executarUploadLotes({
+      itens,
+      pastasAtualizadas,
+      pastasCriadasIds,
+      primeiraPastaAbrir,
+      etiquetaBase
+    });
   };
 
   const processarArquivos = async (fileList: FileList | File[]) => {
@@ -1325,6 +1408,102 @@ export function SessaoPastaDigital<T extends PastaDigitalContainer>({
           )}
         </div>
       </div>
+
+      {/* Modal de conflito ao reimportar arquivos já existentes */}
+      {conflitoImportacao && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setConflitoImportacao(null)}
+          className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#151921] rounded-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 space-y-4 shadow-2xl"
+          >
+            <div className="space-y-1">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                Arquivos já existentes na pasta
+              </h4>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {conflitoImportacao.duplicadosNomes.length}{' '}
+                {conflitoImportacao.duplicadosNomes.length === 1 ? 'arquivo já existe' : 'arquivos já existem'} no destino:
+              </p>
+            </div>
+
+            <ul className="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1 text-slate-700 dark:text-slate-300 max-h-36 overflow-y-auto">
+              {conflitoImportacao.duplicadosNomes.slice(0, 6).map((nome, idx) => (
+                <li key={`dup-${idx}`} className="truncate">• {nome}</li>
+              ))}
+              {conflitoImportacao.duplicadosNomes.length > 6 && (
+                <li className="text-slate-500 font-semibold">
+                  + {conflitoImportacao.duplicadosNomes.length - 6} outro(s) arquivo(s)...
+                </li>
+              )}
+            </ul>
+
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const dados = conflitoImportacao;
+                  setConflitoImportacao(null);
+                  executarUploadLotes({
+                    itens: dados.itensTodos,
+                    pastasAtualizadas: dados.pastasAtualizadas,
+                    pastasCriadasIds: dados.pastasCriadasIds,
+                    primeiraPastaAbrir: dados.primeiraPastaAbrir,
+                    etiquetaBase: dados.etiquetaBase,
+                    sobrepor: true
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold cursor-pointer transition-colors"
+              >
+                Sobrepor existentes ({conflitoImportacao.itensTodos.length}{' '}
+                {conflitoImportacao.itensTodos.length === 1 ? 'arquivo' : 'arquivos'})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const dados = conflitoImportacao;
+                  setConflitoImportacao(null);
+                  if (dados.itensNovos.length === 0) {
+                    if (dados.pastasCriadasIds.length > 0) {
+                      onChangeRef.current({
+                        ...contratoRef.current,
+                        pastasDigitais: dados.pastasAtualizadas
+                      });
+                    }
+                    showToast('Todos os arquivos já existem na pasta. Nenhum repetido foi copiado.', 'info');
+                    return;
+                  }
+                  executarUploadLotes({
+                    itens: dados.itensNovos,
+                    pastasAtualizadas: dados.pastasAtualizadas,
+                    pastasCriadasIds: dados.pastasCriadasIds,
+                    primeiraPastaAbrir: dados.primeiraPastaAbrir,
+                    etiquetaBase: dados.etiquetaBase,
+                    sobrepor: false
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+              >
+                Copiar apenas os diferentes ({conflitoImportacao.itensNovos.length}{' '}
+                {conflitoImportacao.itensNovos.length === 1 ? 'novo' : 'novos'})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setConflitoImportacao(null)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer transition-colors"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal simples de visualização inline */}
       {previewAnexo && previewAnexo.url && (

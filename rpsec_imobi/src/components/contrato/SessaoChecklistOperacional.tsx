@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -20,6 +20,7 @@ import {
   CotacaoSeguroDetalhe,
   GarantidorDetalhe,
   ModalidadePagamentoSeguro,
+  NotaPromissoriaGarantidor,
   StatusCotacaoSeguro,
   StatusUtilidade,
   Testemunha,
@@ -28,7 +29,11 @@ import {
 } from '../../types';
 import { checarEmail, checarTelefone, maskCep, maskCpf, maskData, maskRg, maskTelefone } from '../../utils/masks';
 import { buscarEnderecoPorCep } from '../../utils/cep';
-import { exigeNotaPromissoria, obterTiposGarantiaAtivos } from '../../utils/garantias';
+import {
+  exigeNotaPromissoria,
+  obterNotaPromissoriaGarantidor,
+  obterTiposGarantiaAtivos
+} from '../../utils/garantias';
 import { gerarMensagemWhatsAppFiador, gerarMensagemWhatsAppTestemunhas } from '../../utils/whatsappFicha';
 import { useToast } from '../Toast';
 
@@ -191,6 +196,37 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
   };
 
   const tiposAtivos: TipoGarantiaPermitida[] = obterTiposGarantiaAtivos(checklist);
+  const [abaPromissoriaAtiva, setAbaPromissoriaAtiva] = useState<TipoGarantiaPermitida | null>(null);
+  const tipoPromissoriaAtual: TipoGarantiaPermitida | undefined =
+    abaPromissoriaAtiva && tiposAtivos.includes(abaPromissoriaAtiva)
+      ? abaPromissoriaAtiva
+      : tiposAtivos[0];
+
+  const atualizarNotaPromissoria = (
+    tipo: TipoGarantiaPermitida,
+    patch: Partial<NotaPromissoriaGarantidor>
+  ) => {
+    const atual = obterNotaPromissoriaGarantidor(checklist, tipo);
+    const proximo: NotaPromissoriaGarantidor = { ...atual, ...patch };
+    const mapaAtualizado: Partial<Record<TipoGarantiaPermitida, NotaPromissoriaGarantidor>> = {
+      ...(checklist.notasPromissoriasPorGarantidor || {}),
+      [tipo]: proximo
+    };
+
+    const ehPrincipal = tipo === tiposAtivos[0] || tipo === 'manoel_jeronimo' || tipo === 'fiador';
+    atualizarChecklist({
+      notasPromissoriasPorGarantidor: mapaAtualizado,
+      ...(ehPrincipal
+        ? {
+            notaPromissoriaPreenchida: proximo.preenchida,
+            notaPromissoriaAssinada: proximo.assinada,
+            notaPromissoriaValor: proximo.valor,
+            notaPromissoriaQtdVencimento: proximo.qtdVencimento,
+            notaPromissoriaObs: proximo.obs
+          }
+        : {})
+    });
+  };
 
   const atualizarChecklist = (patch: Partial<ChecklistAbertura>) => {
     onChangeContrato({
@@ -1248,100 +1284,152 @@ export const SessaoChecklistOperacional: React.FC<SessaoChecklistOperacionalProp
           })}
         </div>
 
-        {/* Nota Promissória (condicional: quando existe Fiador ou Garantidor é Manoel Jerônimo) */}
-        {precisaNotaPromissoria && (
-          <div
-            data-testid="secao-nota-promissoria"
-            className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-300/80 dark:border-amber-800/70 space-y-3 animate-fade-in"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <div>
-                  <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Nota promissória
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Utilizada quando existe Fiador ou o garantidor é a Manoel Jerônimo.
-                  </p>
+        {/* Nota Promissória em abas (uma por garantidor selecionado quando existe Fiador ou Manoel Jerônimo) */}
+        {precisaNotaPromissoria && tipoPromissoriaAtual && (() => {
+          const notaAtual = obterNotaPromissoriaGarantidor(checklist, tipoPromissoriaAtual);
+          const nomeGarantidorTab = (tipo: TipoGarantiaPermitida) => {
+            if (tipo === 'manoel_jeronimo') return 'Manoel';
+            if (tipo === 'seguro_fianca') return 'Seguro';
+            if (tipo === 'fiador') return 'Fiador';
+            if (tipo === 'caucao') return 'Caução';
+            if (tipo === 'capitalizacao') return 'Capitalização';
+            return tipo;
+          };
+
+          return (
+            <div
+              data-testid="secao-nota-promissoria"
+              className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-amber-300/80 dark:border-amber-800/70 space-y-3 animate-fade-in"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <FileSignature className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Nota promissória ({tiposAtivos.length} {tiposAtivos.length === 1 ? 'garantidor' : 'garantidores'})
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Preencha uma nota promissória por garantidor selecionado nas abas abaixo.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <label className="flex items-center gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(notaAtual.preenchida)}
+                      onChange={(e) =>
+                        atualizarNotaPromissoria(tipoPromissoriaAtual, { preenchida: e.target.checked })
+                      }
+                      className="rounded text-amber-600 w-4 h-4"
+                    />
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      Nota Promissória Preenchida
+                    </span>
+                  </label>
+
+                  <label className="flex items-center gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(notaAtual.assinada)}
+                      onChange={(e) =>
+                        atualizarNotaPromissoria(tipoPromissoriaAtual, { assinada: e.target.checked })
+                      }
+                      className="rounded text-emerald-600 w-4 h-4"
+                    />
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      Nota Promissória Assinada
+                    </span>
+                  </label>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <label className="flex items-center gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(checklist.notaPromissoriaPreenchida)}
-                    onChange={(e) => atualizarChecklist({ notaPromissoriaPreenchida: e.target.checked })}
-                    className="rounded text-amber-600 w-4 h-4"
-                  />
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    Nota Promissória Preenchida
-                  </span>
-                </label>
-
-                <label className="flex items-center gap-1.5 cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(checklist.notaPromissoriaAssinada)}
-                    onChange={(e) => atualizarChecklist({ notaPromissoriaAssinada: e.target.checked })}
-                    className="rounded text-emerald-600 w-4 h-4"
-                  />
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    Nota Promissória Assinada
-                  </span>
-                </label>
+              {/* Abas por garantidor selecionado */}
+              <div role="tablist" aria-label="Notas promissórias por garantidor" className="flex flex-wrap gap-1.5">
+                {tiposAtivos.map((tipo) => {
+                  const npTab = obterNotaPromissoriaGarantidor(checklist, tipo);
+                  const completa = Boolean(npTab.preenchida && npTab.assinada);
+                  const ativa = tipo === tipoPromissoriaAtual;
+                  return (
+                    <button
+                      key={`np-tab-${tipo}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={ativa}
+                      onClick={() => setAbaPromissoriaAtiva(tipo)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        ativa
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          completa
+                            ? (ativa ? 'bg-emerald-300' : 'bg-emerald-500')
+                            : (ativa ? 'bg-amber-200' : 'bg-amber-500')
+                        }`}
+                      />
+                      <span>Promissória {nomeGarantidorTab(tipo)}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Valor da Nota Promissória ({nomeGarantidorTab(tipoPromissoriaAtual)}) (R$)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="0,00"
+                    value={notaAtual.valor ?? ''}
+                    onChange={(e) =>
+                      atualizarNotaPromissoria(tipoPromissoriaAtual, {
+                        valor: e.target.value === '' ? undefined : Number(e.target.value)
+                      })
+                    }
+                    className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Quantidade e vencimento
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: 1x à vista ou 12 parcelas (venc. dia 10)"
+                    value={notaAtual.qtdVencimento || ''}
+                    onChange={(e) =>
+                      atualizarNotaPromissoria(tipoPromissoriaAtual, { qtdVencimento: e.target.value })
+                    }
+                    className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Valor da Nota Promissória (R$)
+                  Observação da nota promissória ({nomeGarantidorTab(tipoPromissoriaAtual)})
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  placeholder="0,00"
-                  value={checklist.notaPromissoriaValor ?? ''}
+                <textarea
+                  rows={2}
+                  placeholder="Observações sobre emissão, assinaturas ou guarda da nota promissória..."
+                  value={notaAtual.obs || ''}
                   onChange={(e) =>
-                    atualizarChecklist({
-                      notaPromissoriaValor: e.target.value === '' ? undefined : Number(e.target.value)
-                    })
+                    atualizarNotaPromissoria(tipoPromissoriaAtual, { obs: e.target.value })
                   }
-                  className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Quantidade e vencimento
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ex: 1x à vista ou 12 parcelas (venc. dia 10)"
-                  value={checklist.notaPromissoriaQtdVencimento || ''}
-                  onChange={(e) => atualizarChecklist({ notaPromissoriaQtdVencimento: e.target.value })}
-                  className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white resize-none"
                 />
               </div>
             </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Observação da nota promissória
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Observações sobre emissão, assinaturas ou guarda da nota promissória..."
-                value={checklist.notaPromissoriaObs || ''}
-                onChange={(e) => atualizarChecklist({ notaPromissoriaObs: e.target.value })}
-                className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white resize-none"
-              />
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* 5. INFORMAÇÕES DA SEGURADORA (CONDICIONAL: SOMENTE QUANDO SEGURO FIANÇA SELECIONADO) */}
