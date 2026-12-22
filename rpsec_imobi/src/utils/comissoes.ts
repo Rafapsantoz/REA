@@ -34,10 +34,9 @@ export function calcularBasePagamentoLocacao(valores: ContratoLocacaoCompleto['v
 
 /**
  * Regra de comissão por corretor aplicada estritamente sobre a base (sem condomínio/IPTU/seguros):
- * - Desconto base de 5% (base * 0.95).
- * - Nino: 40% após desconto de 5%.
- * - Cristina: 50% após desconto de 5%.
- * - Demais corretores: utiliza comissaoPadrao (%) cadastrada; senão "A definir".
+ * - Nino: 40% direto sobre a base (sem desconto de 5%).
+ * - Cristina: 50% após desconto de 5% (base * 0.95).
+ * - Demais corretores: utiliza comissaoPadrao (%) cadastrada após desconto de 5%; senão "A definir".
  */
 export function calcularComissaoCorretor(
   nomeCorretor: string,
@@ -49,8 +48,8 @@ export function calcularComissaoCorretor(
 
   if (nomeNorm.includes('nino')) {
     return {
-      valor: Number((baseApos5 * 0.4).toFixed(2)),
-      regraLabel: '40% após desc. 5% sobre a base'
+      valor: Number((baseComissao * 0.4).toFixed(2)),
+      regraLabel: '40% direto sobre a base'
     };
   }
 
